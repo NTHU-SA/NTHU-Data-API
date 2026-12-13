@@ -199,6 +199,53 @@ class TestDiningEndpoints:
         assert "X-Data-Commit-Hash" not in response.headers
         assert calls == ["dining.json"]
 
+    @pytest.mark.parametrize("fuzzy", [True, False])
+    async def test_normalizes_building_contact_suffix(self, client, monkeypatch, fuzzy):
+        scraped_building = "水木生活中心(商場聯絡窗口 曾經理:03-5723448)"
+        data = [
+            {
+                "building": scraped_building,
+                "restaurants": [
+                    {
+                        "area": scraped_building,
+                        "name": "Test",
+                        "note": "",
+                        "phone": "03-1234567",
+                        "image": None,
+                        "schedule": {},
+                    }
+                ],
+            }
+        ]
+        original = deepcopy(data)
+
+        async def fake_get(endpoint):
+            assert endpoint == "dining.json"
+            return "testhash", data
+
+        monkeypatch.setattr(nthudata, "get", fake_get)
+        response = await client.get(
+            "/dining", params={"building_name": "水木生活中心", "fuzzy": fuzzy}
+        )
+
+        assert response.status_code == 200
+        assert response.json() == [
+            {
+                "building": "水木生活中心",
+                "restaurants": [
+                    {
+                        "area": "水木生活中心",
+                        "name": "Test",
+                        "note": "",
+                        "phone": "03-1234567",
+                        "image": None,
+                        "schedule": {},
+                    }
+                ],
+            }
+        ]
+        assert data == original
+
     async def test_open_route_removed(self, client):
         response = await client.get("/dining/open", params={"schedule": "today"})
         assert response.status_code == 404

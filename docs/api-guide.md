@@ -550,6 +550,9 @@ of whether `schedule` is supplied. With a schedule filter, buildings with no
 matching restaurants are omitted; no matches return `[]`. Without it, existing
 search behavior is unchanged. With `fuzzy=false`, building names use exact
 matching and restaurant names use case-sensitive literal substring matching.
+Known building names are returned in their canonical form even when the source
+adds parenthesized contact information; the same normalization is applied before
+building-name filtering and to each restaurant's `area`.
 
 `today` uses the **Asia/Taipei** date: Monday-Friday maps to `weekday`, with
 separate Saturday and Sunday categories. Filtering only excludes restaurants
