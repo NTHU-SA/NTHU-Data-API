@@ -8,7 +8,7 @@ a REST API and MCP tools for applications and AI assistants.
 
 [![Tests](https://github.com/NTHU-SA/NTHU-Data-API/actions/workflows/tests.yml/badge.svg)](https://github.com/NTHU-SA/NTHU-Data-API/actions/workflows/tests.yml)
 [![Test Coverage](https://coverage-badge.samuelcolvin.workers.dev/NTHU-SA/NTHU-Data-API.svg)](https://coverage-badge.samuelcolvin.workers.dev/redirect/NTHU-SA/NTHU-Data-API)
-[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+[![Lint and format: Ruff](https://img.shields.io/badge/lint%20and%20format-Ruff-000000.svg)](https://github.com/astral-sh/ruff)
 
 ## 使用入口 / Use the API
 

@@ -39,7 +39,8 @@ for status codes and limitations.
 ## Formatting and offline tests
 
 Run commands from the repository root after `uv sync --all-groups`.
-Black and isort use the configuration in `pyproject.toml`.
+Ruff handles linting, formatting and import sorting using the configuration in
+`pyproject.toml`.
 
 ```sh
 uv run pre-commit install
@@ -98,8 +99,8 @@ updates safe without review.
 Review upstream release notes and the complete combined diff, including transitive
 dependencies. Use targeted `uv lock --upgrade-package <name>==<version>` updates
 instead of upgrading unrelated packages. Keep `pyproject.toml` and `uv.lock`
-consistent, and align the Black pre-commit revision with the locked development
-version when updating Black. Actions must remain pinned to full commit SHAs with
+consistent, and align the Ruff pre-commit revision with the locked development
+version when updating Ruff. Actions must remain pinned to full commit SHAs with
 matching version comments; check runner requirements and existing inputs on major
 updates. Preserve workflow permissions and the coverage uploader's trusted checkout,
 exact-run artifact selection and separately hash-locked dependencies.

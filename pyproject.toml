@@ -25,9 +25,8 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "black",
-    "isort",
     "pre-commit",
+    "ruff>=0.17.7",
 ]
 test = [
     "pytest",
@@ -46,17 +45,12 @@ package-dir = {"" = "src"}
 [tool.setuptools.packages.find]
 where = ["src"]
 
-[tool.isort]
-profile = "black"
-multi_line_output = 3
-include_trailing_comma = true
-force_grid_wrap = 0
-use_parentheses = true
-line_length = 100
-
-[tool.black]
+[tool.ruff]
+target-version = "py315"
 line-length = 100
-target-version = ['py315']
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

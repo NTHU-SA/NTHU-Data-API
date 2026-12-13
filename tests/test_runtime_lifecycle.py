@@ -29,9 +29,10 @@ async def test_rest_and_mcp_observe_runtime_course_refresh(monkeypatch):
             first = await rest.get("/courses")
             assert first.json()[0]["id"] == "11510A"
             assert first.headers["X-Data-Commit-Hash"] == "a"
-            publisher.version, publisher.payload = "b", [
-                course_payload(id="11510B", english_title="Version B")
-            ]
+            publisher.version, publisher.payload = (
+                "b",
+                [course_payload(id="11510B", english_title="Version B")],
+            )
             clock.advance()
             second = await rest.get("/courses?english_title=Version")
             assert second.json()[0]["id"] == "11510B"

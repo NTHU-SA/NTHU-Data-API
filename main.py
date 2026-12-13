@@ -13,6 +13,6 @@ sys.path.insert(0, str(Path(__file__).parent / "src"))
 
 # Import and run from new structure
 if __name__ == "__main__":
-    from data_api.api import main
+    from data_api.api import main  # noqa: F401
 
     # Entry point is in data_api.api.main module

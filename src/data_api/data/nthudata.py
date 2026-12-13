@@ -232,12 +232,9 @@ class NTHUDataManager:
         if self.fetcher.client is not None:
             raise RuntimeError("Data manager lifespan already running")
         self.reset()
-        async with (
-            client
-            or httpx.AsyncClient(
-                http2=True, timeout=httpx.Timeout(self.http_timeout), follow_redirects=True
-            ) as active_client
-        ):
+        async with client or httpx.AsyncClient(
+            http2=True, timeout=httpx.Timeout(self.http_timeout), follow_redirects=True
+        ) as active_client:
             self.fetcher.client = active_client
             try:
                 yield self

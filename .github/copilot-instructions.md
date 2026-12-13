@@ -50,12 +50,9 @@ Use the matching endpoint, service, MCP, or middleware tests for behavior change
 
 ## Code Style
 
-This project uses:
-- **black** for code formatting
-- **isort** for import sorting
-
-Both are configured in `pyproject.toml` with a line length of 100 and enforced
-by pre-commit hooks. Black targets Python 3.15; isort uses the Black profile.
+This project uses **Ruff** for linting, formatting and import sorting. It is
+configured in `pyproject.toml` with a line length of 100 and Python 3.15 as the
+target, and enforced by pre-commit hooks.
 
 ## Project Structure
 
@@ -279,7 +276,7 @@ Readiness does not certify live energy/library integrations or MCP transport.
 
 Dependabot groups all Actions updates and Python minor/patch updates separately;
 Python major updates remain independent. Grouping is not automatic merge approval.
-Follow the dependency update and PR rules in `docs/development.md`. Keep the Black
+Follow the dependency update and PR rules in `docs/development.md`. Keep the Ruff
 hook revision aligned with its locked development dependency when updating it.
 Preserve the existing PR template sections and comments, use N/A for empty sections,
 and report exact validation commands with results. Template changes must also update

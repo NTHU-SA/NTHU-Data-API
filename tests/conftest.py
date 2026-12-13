@@ -118,7 +118,7 @@ def lost_items_html():
 
 @pytest.fixture
 def lost_items_empty_page():
-    return '<div id="content"><h1>失物招領系統 Lost and Found System</h1>' "<br>目前無資料 !!</div>"
+    return '<div id="content"><h1>失物招領系統 Lost and Found System</h1><br>目前無資料 !!</div>'
 
 
 @pytest.fixture

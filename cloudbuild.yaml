@@ -32,8 +32,8 @@ steps:
           'uv @ https://files.pythonhosted.org/packages/7a/b0/4cceeef80da0e8627bf3afb628930d5ea8e857f9c2aacbcda8598a5b82aa/uv-0.12.22-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl#sha256=680769ef701922dd93426b73476073411941f51ac46991a6e5c5a6efbf68a713'
         uv sync --locked --all-groups
         uv run --no-sync python -m data_api.checks.release --tag "$$RELEASE_TAG"
-        uv run --no-sync black --check src tests main.py
-        uv run --no-sync isort --check-only src tests main.py
+        uv run --no-sync ruff check src tests main.py
+        uv run --no-sync ruff format --check src tests main.py
         uv run --no-sync pytest -n auto tests --cov=src --cov=tests --cov-fail-under=85
         uv run --no-sync python -m data_api.checks.openapi
         uv run --no-sync python -m data_api.checks.mcp

@@ -11,7 +11,7 @@ from conftest import course_payload
 from pydantic import TypeAdapter
 
 from data_api.core.exceptions import DataNotAvailableException
-from data_api.data.nthudata import FetchFailure, Freshness, NTHUDataManager
+from data_api.data.nthudata import Freshness, NTHUDataManager
 from data_api.domain.buses.services import BusesService, PreparedBusData
 from data_api.domain.courses.services import CoursesService
 
