@@ -214,6 +214,33 @@ async def test_dining_filters_before_limiting(monkeypatch):
     assert [r["name"] for r in result["buildings"][0]["restaurants"]] == ["Sushi match"]
 
 
+async def test_dining_normalizes_building_contact_suffix(monkeypatch):
+    data = [
+        {
+            "building": "水木生活中心(商場聯絡窗口 曾經理:03-5723448)",
+            "restaurants": [{"name": "Test"}],
+        }
+    ]
+    original = deepcopy(data)
+
+    async def fake_get(endpoint):
+        assert endpoint == "dining.json"
+        return "testhash", data
+
+    monkeypatch.setattr(nthudata, "get", fake_get)
+    result = await _find_dining(building="水木生活中心")
+
+    assert result == {
+        "buildings": [
+            {
+                "building": "水木生活中心",
+                "restaurants": [{"name": "Test", "phone": None, "schedule": None, "note": None}],
+            }
+        ]
+    }
+    assert data == original
+
+
 @pytest.mark.parametrize("arguments", [{"building": "ZZZZZZ"}, {"restaurant_name": "ZZZZZZ"}])
 async def test_dining_impossible_filter_with_open_status(dining_candidates, arguments):
     result = await _find_dining(**arguments, check_open="today")

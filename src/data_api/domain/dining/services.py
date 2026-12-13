@@ -19,6 +19,40 @@ JSON_PATH = "dining.json"
 FUZZY_SEARCH_THRESHOLD = 60
 
 
+def normalize_building_name(name: str) -> str:
+    """Remove scraper-added contact details from known dining building names."""
+    for canonical in sorted(
+        (building.value for building in enums.DiningBuildingName), key=len, reverse=True
+    ):
+        if name == canonical:
+            return canonical
+        suffix = name[len(canonical) :].lstrip() if name.startswith(canonical) else ""
+        if suffix.startswith(("(", "（")):
+            return canonical
+    return name
+
+
+def normalize_dining_data(dining_data: list[dict]) -> list[dict]:
+    """Return a normalized copy so published snapshot data remains unchanged."""
+    normalized = []
+    for building in dining_data:
+        normalized_building = building.copy()
+        building_name = building.get("building")
+        if isinstance(building_name, str):
+            normalized_building["building"] = normalize_building_name(building_name)
+
+        normalized_restaurants = []
+        for restaurant in building.get("restaurants", []):
+            normalized_restaurant = restaurant.copy()
+            area = restaurant.get("area")
+            if isinstance(area, str):
+                normalized_restaurant["area"] = normalize_building_name(area)
+            normalized_restaurants.append(normalized_restaurant)
+        normalized_building["restaurants"] = normalized_restaurants
+        normalized.append(normalized_building)
+    return normalized
+
+
 def is_restaurant_open(restaurant: dict, day: str) -> bool:
     """
     Check if restaurant is open on specified day.
@@ -73,6 +107,7 @@ class DiningService:
     ) -> tuple[Optional[str], list[dict]]:
         """Get grouped dining data with building, name, and opening-day filters."""
         commit_hash, dining_data = await self.manager.get(JSON_PATH)
+        dining_data = normalize_dining_data(dining_data)
 
         filtered = []
 
@@ -122,6 +157,7 @@ class DiningService:
         Returns: list[DiningBuilding]
         """
         commit_hash, raw_data = await self.manager.get(JSON_PATH)
+        raw_data = normalize_dining_data(raw_data)
         filtered_results = []
 
         # 2. 遍歷每一棟建築
