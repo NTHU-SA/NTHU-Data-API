@@ -1,0 +1,14 @@
+changelog:
+  exclude:
+    authors:
+      - github-actions[bot]
+  categories:
+    - title: Breaking changes
+      labels:
+        - breaking-change
+    - title: Documentation
+      labels:
+        - documentation
+    - title: What's Changed
+      labels:
+        - "*"

@@ -27,7 +27,10 @@ def test_prepare_release_renders_current_pr_template(monkeypatch, tmp_path, miss
     relative_template = Path(".github") / "PULL_REQUEST_TEMPLATE" / "pull_request_template.md"
     template = (root / relative_template).read_text(encoding="utf-8")
     if missing_section:
-        template = template.replace("#### Validation\nN/A", "#### Validation\n")
+        start = template.index("## Verification\n")
+        end = template.index("\n## Notes", start)
+        section = template[start:end].replace("\nN/A", "", 1)
+        template = template[:start] + section + template[end:]
     destination = tmp_path / relative_template
     destination.parent.mkdir(parents=True)
     destination.write_text(template, encoding="utf-8")
@@ -36,7 +39,7 @@ def test_prepare_release_renders_current_pr_template(monkeypatch, tmp_path, miss
     monkeypatch.setenv("RELEASE_VERSION", "3.0.2")
     output = tmp_path / "release-pr.md"
     if missing_section:
-        with pytest.raises(ValueError, match="Expected one PR template section: #### Validation"):
+        with pytest.raises(ValueError, match="Expected one PR template section: ## Verification"):
             exec(compile(script, "prepare-release-template", "exec"), {})
         assert not output.exists()
         return
@@ -44,31 +47,38 @@ def test_prepare_release_renders_current_pr_template(monkeypatch, tmp_path, miss
     exec(compile(script, "prepare-release-template", "exec"), {})
     rendered = output.read_text(encoding="utf-8")
     for guidance in (
-        "Add or modify features.\n      Including Commit Tags: feat, style, perf, test, revert.",
-        "Bug fixes.\n      Including Commit Tags: fix.",
-        "Code changes that neither fixes a bug nor adds a feature.\n"
-        "      Including Commit Tags: refactor, update.",
-        "Changes to the build process or auxiliary tools and libraries.\n"
-        "      Including Commit Tags: chore.",
-        "Documentation changes.\n      Including Commit Tags: docs.",
-        "Any other notes.",
+        "What problem does this solve? Link the issue when applicable.",
+        "Explain the approach and relevant trade-offs.",
+        "Describe REST, MCP, configuration, migration, or deployment changes",
+        "Link updated consumer or release documentation, or write N/A.",
+        "List each exact command actually run and its result.",
+        "Compatibility, deployment order, known risks, or deferred work.",
     ):
-        comment = f"<!--- {guidance}" + (" -->" if "\n" not in guidance else "\n      -->")
-        assert comment in template
-        assert comment in rendered
-    assert "### Internal\nPrepare 3.0.2; update pyproject.toml and uv.lock." in rendered
-    assert "### Notes\nSee docs/releasing.md" in rendered
-    assert (
-        "#### Validation\n- `uv run --no-sync --no-build pre-commit run --all-files` (passed)"
-        in rendered
-    )
+        assert guidance in template
+        assert guidance in rendered
+    assert "Prepare release 3.0.2." in rendered
+    assert "Update the package version" in rendered
+    assert "## Breaking changes" in rendered
+    assert 'existing clients. Write "None."' in rendered
+    assert "\nNone.\n" in rendered
+    assert "## Documentation" in rendered
+    assert "See docs/releasing.md" in rendered
+    assert "- `uv run --no-sync --no-build pre-commit run --all-files` (passed)" in rendered
     assert rendered.count("(passed)") == 5
     assert "- <something>" not in rendered
     assert [line for line in rendered.splitlines() if line.startswith("#")] == [
         line for line in template.splitlines() if line.startswith("#")
     ]
-    for heading in ("Features", "Fixes", "Refactors", "Documentations"):
-        assert f"### {heading}\nN/A" in rendered
+
+
+def test_release_template_uses_public_release_sections():
+    template = Path(".github/RELEASE_TEMPLATE.md").read_text(encoding="utf-8")
+    assert [line for line in template.splitlines() if line.startswith("#")] == [
+        "### Breaking changes",
+        "## What's Changed",
+        "## New Contributors",
+        "### Documentation",
+    ]
 
 
 def test_installed_version_has_one_source():
