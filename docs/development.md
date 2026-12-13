@@ -2,7 +2,7 @@
 
 [Back to README](../README.md) | [API guide](api-guide.md) | [Release guide](releasing.md)
 
-Use the [README quick start](../README.md#run-locally) to install Python 3.14+
+Use the [README quick start](../README.md#run-locally) to install Python 3.15+
 dependencies with uv and launch the service. This guide covers configuration,
 local validation and diagnosing external data checks. Consumer-facing behavior
 belongs in the API guide; version preparation and deployment belong in the

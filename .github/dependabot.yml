@@ -1,3 +1,4 @@
+# Dependabot: weekly, with minor/patch updates grouped into one PR per ecosystem.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
@@ -7,6 +8,8 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  # pyproject.toml + uv.lock
   - package-ecosystem: "uv"
     directory: "/"
     schedule:
@@ -14,3 +17,13 @@ updates:
     groups:
       python-minor-patch:
         update-types: ["minor", "patch"]
+
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    ignore:
+      # Python minor upgrades must be coordinated with pyproject.toml and uv.lock.
+      - dependency-name: "python"
+        update-types:
+          - "version-update:semver-minor"

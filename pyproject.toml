@@ -3,7 +3,7 @@ name = "nthu-data-api"
 version = "3.1.0"
 description = "NTHU Data API"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 license = "MIT"
 authors = [
     {name = "NTHU-SA", email = "it@nthusa.tw"}
@@ -13,7 +13,6 @@ dependencies = [
     "fastapi",
     "fastmcp",
     "httpx[http2]",
-    "jieba",
     "lxml",
     "pandas",
     "pydantic-settings",
@@ -57,7 +56,7 @@ line_length = 100
 
 [tool.black]
 line-length = 100
-target-version = ['py314']
+target-version = ['py315']
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -67,3 +66,4 @@ python_classes = "Test*"
 python_functions = "test_*"
 addopts = "-v --tb=short"
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
