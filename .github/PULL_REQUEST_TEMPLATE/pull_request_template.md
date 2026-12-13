@@ -1,46 +1,44 @@
 <!--
 Use a Conventional Commit title: <type>: <description>.
-Briefly describe the purpose and changes introduced by this PR.
+Explain the problem, the chosen solution, and its public impact.
 Keep all sections; write N/A for sections that do not apply.
 -->
 
-<!--- Add or modify features.
-      Including Commit Tags: feat, style, perf, test, revert.
-      -->
-### Features
+## Purpose
+
+<!-- What problem does this solve? Link the issue when applicable. -->
 N/A
 
-<!--- Bug fixes.
-      Including Commit Tags: fix.
-      -->
-### Fixes
+## Solution
+
+<!--
+Explain the approach and relevant trade-offs.
+Use concise bullets that can inform the release's What's Changed section.
+-->
 N/A
 
-<!--- Code changes that neither fixes a bug nor adds a feature.
-      Including Commit Tags: refactor, update.
-      -->
-### Refactors
+## Breaking changes
+
+<!--
+Describe REST, MCP, configuration, migration, or deployment changes that break
+existing clients. Write "None." when the public contract is unchanged.
+-->
+None.
+
+## Documentation
+
+<!-- Link updated consumer or release documentation, or write N/A. -->
 N/A
 
-<!-- Dependencies, CI, infrastructure, tooling, builds or maintenance. -->
-<!--- Changes to the build process or auxiliary tools and libraries.
-      Including Commit Tags: chore.
-      -->
-### Internal
+## Verification
+
+<!--
+List each exact command actually run and its result.
+Explain relevant checks that were not run.
+-->
 N/A
 
-<!--- Documentation changes.
-      Including Commit Tags: docs.
-      -->
-### Documentations
-N/A
+## Notes
 
-<!-- Compatibility, migrations, deployment order, risks or deferred work. -->
-<!--- Any other notes. -->
-### Notes
-N/A
-
-<!-- List only checks actually run, with each exact command and its result.
-Explain relevant checks that were not run. -->
-#### Validation
+<!-- Compatibility, deployment order, known risks, or deferred work. -->
 N/A

@@ -113,10 +113,15 @@ When consolidating existing update PRs, link them from the replacement PR and
 close them only after the combined changes are verified and its CI passes.
 
 Use the existing [PR template](../.github/PULL_REQUEST_TEMPLATE/pull_request_template.md)
-with a Conventional Commit title. Preserve section order and comments; leave
-unaffected sections as `N/A`. Under Validation, list each exact command actually
-run and its result, and explain relevant checks not run. Do not claim a previous
-PR's successful CI verifies a new combination of updates.
+with a Conventional Commit title. Explain the problem in **Purpose**, the
+implementation and trade-offs in **Solution**, public compatibility impact in
+**Breaking changes**, and relevant guide links in **Documentation**. Keep
+Solution bullets concise enough to reuse in the release's **What's Changed**
+section. Preserve section order and comments; leave unaffected sections as
+`N/A` (or `None.` for no breaking changes). Under **Verification**, list each
+exact command actually run and its result, and explain relevant checks not run.
+Do not claim a previous PR's successful CI verifies a new combination of
+updates.
 
 The Prepare Release workflow fills this same template. Any change to its headings
 or default section text must also update the renderer and its regression test in

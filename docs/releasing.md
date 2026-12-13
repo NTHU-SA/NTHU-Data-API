@@ -16,6 +16,7 @@ an image, creating a GitHub Release, and deploying are separate operations.
 
 - [Version source and compatibility](#version-source-and-compatibility)
 - [Prepare a version](#prepare-a-version)
+- [Prepare release notes](#prepare-release-notes)
 - [Configure the Cloud Build trigger in GCP](#configure-the-cloud-build-trigger-in-gcp)
 - [Publish the initial 3.0.0](#publish-the-initial-300)
 
@@ -89,6 +90,21 @@ Review/merge only after required checks pass.
 Protect main with required Test/Lint checks and require an up-to-date branch
 (or a merge queue), so a successful check against an older base cannot authorize
 a version decrease after another release PR merges.
+
+## Prepare release notes
+
+Use [.github/RELEASE_TEMPLATE.md](../.github/RELEASE_TEMPLATE.md) as the manual
+release-note body. Curate merged PR **Purpose** and **Solution** sections into
+user-visible **What's Changed** bullets, copy required migration details into
+**Breaking changes**, and link relevant guides under **Documentation**. Keep the
+four headings in order, replace the tag placeholders, and remove template
+comments before publishing.
+
+Add `breaking-change` to pull requests with client-facing breaking changes and
+`documentation` to documentation pull requests so GitHub's generated notes,
+configured in [.github/release.yml](../.github/release.yml), put them in the
+matching categories. Version-preparation PRs by `github-actions[bot]` are
+excluded from generated notes.
 
 ## Configure the Cloud Build trigger in GCP
 

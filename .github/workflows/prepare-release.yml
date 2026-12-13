@@ -72,13 +72,14 @@ jobs:
           from pathlib import Path
           template = Path(".github/PULL_REQUEST_TEMPLATE/pull_request_template.md").read_text()
           sections = {
-              "### Internal": f"Prepare {os.environ['RELEASE_VERSION']}; update pyproject.toml and uv.lock.",
-              "### Notes": (
-                  "See docs/releasing.md for tag-only Cloud Build deployment. "
-                  "This PR does not create a tag or deploy. Checks run here because "
-                  "GITHUB_TOKEN-created PRs do not trigger PR workflows."
+              "## Purpose": f"Prepare release {os.environ['RELEASE_VERSION']}.",
+              "## Solution": (
+                  "Update the package version in pyproject.toml and synchronize "
+                  "the local project entry in uv.lock."
               ),
-              "#### Validation": "\n".join(
+              "## Breaking changes": "None.",
+              "## Documentation": "N/A",
+              "## Verification": "\n".join(
                   f"- `{command}` (passed)"
                   for command in [
                       "uv run --no-sync --no-build pre-commit run --all-files",
@@ -88,12 +89,33 @@ jobs:
                       "uv run --no-sync --no-build python -m data_api.checks.release",
                   ]
               ),
+              "## Notes": (
+                  "See docs/releasing.md for tag-only Cloud Build deployment. "
+                  "This PR does not create a tag or deploy. Checks run here because "
+                  "GITHUB_TOKEN-created PRs do not trigger PR workflows."
+              ),
           }
-          for heading, content in sections.items():
-              placeholder = f"{heading}\nN/A"
-              if template.count(placeholder) != 1:
+
+          def fill_section(document, heading, content):
+              marker = f"{heading}\n"
+              if document.count(marker) != 1:
                   raise ValueError(f"Expected one PR template section: {heading}")
-              template = template.replace(placeholder, f"{heading}\n{content}", 1)
+              start = document.index(marker)
+              next_heading = document.find("\n## ", start + len(marker))
+              end = len(document) if next_heading == -1 else next_heading
+              section = document[start:end]
+              placeholders = [
+                  value for value in ("N/A", "None.") if f"\n{value}" in section
+              ]
+              if len(placeholders) != 1 or section.count(f"\n{placeholders[0]}") != 1:
+                  raise ValueError(f"Expected one PR template section: {heading}")
+              section = section.replace(
+                  f"\n{placeholders[0]}", f"\n{content}", 1
+              )
+              return document[:start] + section + document[end:]
+
+          for heading, content in sections.items():
+              template = fill_section(template, heading, content)
           Path(os.environ["RUNNER_TEMP"], "release-pr.md").write_text(template)
           PY
       - name: Open version preparation PR
