@@ -73,7 +73,7 @@ deployment procedures live in the focused guides below.
 
 ## Run locally
 
-Requires **Python 3.14+** and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+Requires **Python 3.15+** and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```sh
 git clone https://github.com/NTHU-SA/NTHU-Data-API.git

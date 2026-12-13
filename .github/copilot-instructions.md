@@ -2,7 +2,7 @@
 
 ## Development Setup
 
-Use Python 3.14+ and uv. Run commands from the repository root. Dependencies
+Use Python 3.15+ and uv. Run commands from the repository root. Dependencies
 and tool configuration are declared in `pyproject.toml` and locked in `uv.lock`.
 
 ### Installing Dependencies
@@ -55,7 +55,7 @@ This project uses:
 - **isort** for import sorting
 
 Both are configured in `pyproject.toml` with a line length of 100 and enforced
-by pre-commit hooks. Black targets Python 3.14; isort uses the Black profile.
+by pre-commit hooks. Black targets Python 3.15; isort uses the Black profile.
 
 ## Project Structure
 
@@ -290,7 +290,7 @@ verification and wheels only, including transitive dependencies. To update it,
 review `.github/smokeshow.in` and regenerate the lock:
 
 ```sh
-uv pip compile .github/smokeshow.in --python-version 3.14 --universal --only-binary :all: --generate-hashes -o .github/smokeshow-requirements.txt
+uv pip compile .github/smokeshow.in --python-version 3.15 --universal --only-binary :all: --generate-hashes -o .github/smokeshow-requirements.txt
 ```
 
 Review dependency and hash changes before merging. Preserve the uploader's
@@ -298,10 +298,10 @@ trusted default-branch checkout, artifacts from the exact successful push run,
 and commit-SHA pins for checkout, Python setup and artifact Actions. Only the
 upload job receives `statuses: write`. Preserve the 85% coverage threshold.
 
-Test workflows and the Docker builder require source builds for the hash-locked
-`jieba` source distribution and the local project. Do not disable all builds:
-that breaks installation. Their existing Sonar build-script warnings remain
-accepted risks, not eliminated vulnerabilities.
+Test workflows build the local project so module entry points and installed
+metadata are available. Docker uses `--no-build` for locked runtime dependencies
+and installs a separately built local project wheel so version metadata remains
+available; its dependency installation must remain wheel-only.
 
 ## Documentation
 

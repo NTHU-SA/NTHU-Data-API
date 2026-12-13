@@ -1,30 +1,32 @@
-# Stage 1: Build dependencies
-FROM python:3.14-slim AS builder
+FROM python:3.15-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS project-builder
 
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
-ENV UV_PROJECT_ENVIRONMENT=/opt/venv
-ENV UV_COMPILE_BYTECODE=1
+COPY --from=ghcr.io/astral-sh/uv:0.12.22@sha256:f513a91fc62fe7c17567eee97230dd198e43edb8a9fbecca843714a4358fe1bc /uv /usr/local/bin/uv
 
-COPY --from=ghcr.io/astral-sh/uv:0.12.19 /uv /uvx /bin/
+WORKDIR /app
+
+COPY pyproject.toml README.md ./
+COPY src ./src
+RUN uv build --wheel --no-build --out-dir /wheels
+
+FROM python:3.15-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    PATH="/opt/venv/bin:$PATH"
+
+COPY --from=ghcr.io/astral-sh/uv:0.12.22@sha256:f513a91fc62fe7c17567eee97230dd198e43edb8a9fbecca843714a4358fe1bc /uv /usr/local/bin/uv
 
 WORKDIR /app
 
 COPY pyproject.toml uv.lock README.md ./
-# jieba has no wheel; building its hash-locked sdist is required.
-RUN uv sync --locked --no-dev --no-install-project
-COPY src ./src
-COPY main.py ./
-# Build the local project after installing the locked third-party dependencies.
-RUN uv sync --locked --no-dev
-
-# Stage 2: Final image
-FROM python:3.14-slim
-
-WORKDIR /app
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
-ENV PATH="/opt/venv/bin:$PATH"
+# Install only hash-locked runtime wheels; the local project wheel is installed separately below.
+RUN uv sync --locked --no-dev --no-build --no-install-project
+COPY --from=project-builder /wheels /wheels
+RUN uv pip install --python /opt/venv/bin/python --no-deps --no-build /wheels/*.whl && \
+    rm -rf /wheels
 
 # Set timezone to Taipei
 ENV TZ=Asia/Taipei
@@ -33,8 +35,7 @@ RUN ln -snf /usr/share/zoneinfo/"$TZ" /etc/localtime && \
     groupadd -g 1000 appuser && \
     useradd -r -u 1000 -g appuser appuser
 
-# Copy the virtual environment and application code
-COPY --from=builder --chown=appuser:appuser /opt/venv /opt/venv
+# Copy the application source; the package wheel already supplied its distribution metadata.
 COPY --chown=appuser:appuser . .
 
 USER appuser
