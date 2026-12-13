@@ -299,8 +299,9 @@ and commit-SHA pins for checkout, Python setup and artifact Actions. Only the
 upload job receives `statuses: write`. Preserve the 85% coverage threshold.
 
 Test workflows build the local project so module entry points and installed
-metadata are available. Docker runs from the copied source tree and uses
-`--no-build --no-install-project`; this installation must remain wheel-only.
+metadata are available. Docker uses `--no-build` for locked runtime dependencies
+and installs a separately built local project wheel so version metadata remains
+available; its dependency installation must remain wheel-only.
 
 ## Documentation
 
