@@ -561,10 +561,13 @@ coach `route` returns all five supported routes.
 
 Each process caches raw upstream GET responses for **60 seconds** (`TDX_CACHE_TTL`,
 maximum 128 entries) keyed by endpoint path and query parameters. Concurrent
-identical requests share one upstream fetch. Countdown estimates (`estimate_seconds`,
-`estimate_minutes`) and 5-minute freshness checks (`is_fresh`) are recomputed
-against `Asia/Taipei` time on each response, and city bus entries include Hsinchu
-City Bus live tracker URLs (`tracking_url`).
+identical requests share one upstream fetch. City-bus requests fetch all curated
+stops in one ETA query, then apply `stop` and `route` filters locally. Successful
+responses include `X-TDX-Fetched-At`, the UTC time of the active live-feed fetch;
+cache hits retain the original header value. Countdown estimates
+(`estimate_seconds`, `estimate_minutes`) and 5-minute freshness checks (`is_fresh`)
+are recomputed against `Asia/Taipei` time on each response, and city bus entries
+include Hsinchu City Bus live tracker URLs (`tracking_url`).
 
 ### Off-campus transport MCP tools
 

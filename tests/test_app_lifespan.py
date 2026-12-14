@@ -324,7 +324,12 @@ def test_exported_app_serves_rest_and_mcp_with_middleware(monkeypatch):
             header.strip().lower()
             for header in response.headers["Access-Control-Expose-Headers"].split(",")
         }
-        assert {"x-total-count", "x-data-commit-hash", "x-process-time"} <= exposed
+        assert {
+            "x-total-count",
+            "x-data-commit-hash",
+            "x-process-time",
+            "x-tdx-fetched-at",
+        } <= exposed
 
         for path, method in [("/courses", "GET"), ("/mcp", "POST")]:
             response = client.options(

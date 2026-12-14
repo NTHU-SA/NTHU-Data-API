@@ -472,6 +472,8 @@ async def test_city_buses_combined_filter_83a_inbound_aging_and_links(tdx_env, m
     ) as rest:
         resp = await rest.get("/transport/city-buses")
         assert resp.status_code == 200
+        fetched_at = resp.headers["X-TDX-Fetched-At"]
+        assert datetime.fromisoformat(fetched_at.replace("Z", "+00:00")).tzinfo is not None
         payload = resp.json()
         assert len(payload) == len(CITY_STOPS)
         assert len(captured_filters) == 1
@@ -503,6 +505,7 @@ async def test_city_buses_combined_filter_83a_inbound_aging_and_links(tdx_env, m
         transport_service._now = lambda: now + timedelta(seconds=30)
         aged_resp = await rest.get("/transport/city-buses?stop=北校門&route=83a")
         assert aged_resp.status_code == 200
+        assert aged_resp.headers["X-TDX-Fetched-At"] == fetched_at
         assert len(captured_filters) == 1
         aged_north = aged_resp.json()[0]["arrivals"][0]
         assert aged_north["estimate_seconds"] == 100
@@ -749,6 +752,7 @@ async def test_coach_mainline_filtering_stop_order_whitespace_and_routes(tdx_env
     ) as rest:
         resp = await rest.get("/transport/coaches")
         assert resp.status_code == 200
+        assert "X-TDX-Fetched-At" in resp.headers
         data = resp.json()
         assert [d["route_id"] for d in data] == ["2011", "2011"]
         assert [d["direction"] for d in data] == [0, 1]
@@ -857,6 +861,7 @@ async def test_youbike_7_stations_zero_counts_details_offline_stale_and_unavaila
     ) as rest:
         resp = await rest.get("/transport/youbike")
         assert resp.status_code == 200
+        assert "X-TDX-Fetched-At" in resp.headers
         body = resp.json()
         assert len(body) == 7
         by_id = {s["station_id"]: s for s in body}

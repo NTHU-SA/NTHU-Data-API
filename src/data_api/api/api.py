@@ -164,6 +164,7 @@ def create_app(runtime: Runtime | None = None) -> FastAPI:
             "X-Process-Time",
             "X-Data-Commit-Hash",
             "X-Total-Count",
+            "X-TDX-Fetched-At",
         ],
     )
 

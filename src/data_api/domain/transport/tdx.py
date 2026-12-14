@@ -5,6 +5,7 @@ import json
 import logging
 from collections import OrderedDict
 from collections.abc import Callable
+from datetime import UTC, datetime
 from time import monotonic
 from typing import Any, Literal
 
@@ -92,33 +93,44 @@ class _MonotonicTTLCache:
         maxsize: int = DATA_CACHE_MAXSIZE,
         ttl_fn: Callable[[], float],
         clock: Callable[[], float] = monotonic,
+        timestamp_fn: Callable[[], datetime] = lambda: datetime.now(UTC),
     ):
         self._maxsize = maxsize
         self._ttl_fn = ttl_fn
         self._clock = clock
-        self._entries: OrderedDict[Any, tuple[float, Any]] = OrderedDict()
+        self._timestamp_fn = timestamp_fn
+        self._entries: OrderedDict[Any, tuple[float, datetime, Any]] = OrderedDict()
 
     def get(self, key: Any) -> Any | None:
         entry = self._entries.get(key)
         if entry is None:
             return None
-        expires_at, value = entry
+        expires_at, _, value = entry
         if self._clock() >= expires_at:
             del self._entries[key]
             return None
         self._entries.move_to_end(key)
         return value
 
-    def set(self, key: Any, value: Any) -> None:
+    def set(self, key: Any, value: Any) -> datetime:
         now = self._clock()
-        expired = [k for k, (exp, _) in self._entries.items() if now >= exp]
+        fetched_at = self._timestamp_fn()
+        expired = [k for k, (exp, _, _) in self._entries.items() if now >= exp]
         for k in expired:
             del self._entries[k]
         if key in self._entries:
             del self._entries[key]
         while len(self._entries) >= self._maxsize:
             self._entries.popitem(last=False)
-        self._entries[key] = (now + self._ttl_fn(), value)
+        self._entries[key] = (now + self._ttl_fn(), fetched_at, value)
+        return fetched_at
+
+    def fetched_at(self, key: Any) -> datetime | None:
+        """Return the cache insertion timestamp when the entry is still usable."""
+        entry = self._entries.get(key)
+        if entry is None or self._clock() >= entry[0]:
+            return None
+        return entry[1]
 
     def clear(self) -> None:
         self._entries.clear()
@@ -135,20 +147,24 @@ class TdxClient:
         client_secret: str | None = None,
         cache_ttl: float | None = None,
         clock: Callable[[], float] = monotonic,
+        timestamp_fn: Callable[[], datetime] = lambda: datetime.now(UTC),
     ):
         self.client = client
         self._client_id = client_id
         self._client_secret = client_secret
         self._cache_ttl = cache_ttl
         self._clock = clock
+        self._timestamp_fn = timestamp_fn
         self._token_entry: tuple[str, float] | None = None
         self._token_lock = asyncio.Lock()
         self._data = _MonotonicTTLCache(
             maxsize=DATA_CACHE_MAXSIZE,
             ttl_fn=self._get_cache_ttl,
             clock=clock,
+            timestamp_fn=timestamp_fn,
         )
         self._pending: dict[tuple[Any, ...], asyncio.Task[list[dict[str, Any]]]] = {}
+        self._operation_fetched_at: dict[str, datetime] = {}
 
     def _get_client_id(self) -> str:
         raw = (
@@ -177,6 +193,7 @@ class TdxClient:
         """Clear cached tokens, responses, and in-flight task tracking."""
         self._token_entry = None
         self._data.clear()
+        self._operation_fetched_at.clear()
         for task in self._pending.values():
             task.cancel()
         self._pending.clear()
@@ -219,6 +236,7 @@ class TdxClient:
         key = (path, tuple(sorted((params or {}).items())))
         cached = self._data.get(key)
         if cached is not None:
+            self._remember_fetched_at(operation, key)
             return cached
 
         def completed(done_task: asyncio.Task[list[dict[str, Any]]]) -> None:
@@ -226,14 +244,34 @@ class TdxClient:
                 return
             self._pending.pop(key, None)
             if not done_task.cancelled() and done_task.exception() is None:
-                self._data.set(key, done_task.result())
+                fetched_at = self._data.set(key, done_task.result())
+                self._operation_fetched_at[operation] = fetched_at
 
         task = self._pending.get(key)
         if task is None:
             task = asyncio.create_task(self._fetch(operation, path, params))
             self._pending[key] = task
             task.add_done_callback(completed)
-        return await asyncio.shield(task)
+        result = await asyncio.shield(task)
+        if self._data.fetched_at(key) is None:
+            self._operation_fetched_at[operation] = self._data.set(key, result)
+        else:
+            self._remember_fetched_at(operation, key)
+        return result
+
+    def _remember_fetched_at(self, operation: str, key: tuple[Any, ...]) -> None:
+        fetched_at = self._data.fetched_at(key)
+        if fetched_at is not None:
+            self._operation_fetched_at[operation] = fetched_at
+
+    def operation_fetched_at(self, *operations: str) -> datetime | None:
+        """Return the oldest active capture time for the requested live feeds."""
+        timestamps = [
+            self._operation_fetched_at[operation]
+            for operation in operations
+            if operation in self._operation_fetched_at
+        ]
+        return min(timestamps) if timestamps else None
 
     async def _fetch(
         self,

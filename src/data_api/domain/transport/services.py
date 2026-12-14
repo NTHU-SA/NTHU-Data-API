@@ -175,6 +175,19 @@ class TransportService:
     def reset(self) -> None:
         self.tdx.reset()
 
+    def city_bus_fetched_at(self) -> datetime | None:
+        """Return the shared city-bus cache capture time."""
+        return self.tdx.operation_fetched_at("city_eta")
+
+    def coach_fetched_at(self, route: CoachRoute | None = None) -> datetime | None:
+        """Return the oldest selected coach ETA cache capture time."""
+        routes = (route,) if route is not None else tuple(CoachRoute)
+        return self.tdx.operation_fetched_at(*(f"coach_eta_{item.value}" for item in routes))
+
+    def youbike_fetched_at(self) -> datetime | None:
+        """Return the shared YouBike availability cache capture time."""
+        return self.tdx.operation_fetched_at("bike_availability")
+
     def _require_enabled(self) -> None:
         if not self.enabled:
             raise FeatureDisabledException("TDX transport service is disabled")

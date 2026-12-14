@@ -2472,6 +2472,14 @@
                 "type": "array"
               }
             }
+          },
+          "headers": {
+            "X-TDX-Fetched-At": {
+              "schema": {
+                "format": "date-time",
+                "type": "string"
+              }
+            }
           }
         },
         "422": {
@@ -2579,6 +2587,14 @@
                 "type": "array"
               }
             }
+          },
+          "headers": {
+            "X-TDX-Fetched-At": {
+              "schema": {
+                "format": "date-time",
+                "type": "string"
+              }
+            }
           }
         },
         "422": {
@@ -2656,6 +2672,14 @@
                   "$ref": "#/components/schemas/YouBikeStationStatus"
                 },
                 "type": "array"
+              }
+            }
+          },
+          "headers": {
+            "X-TDX-Fetched-At": {
+              "schema": {
+                "format": "date-time",
+                "type": "string"
               }
             }
           }
