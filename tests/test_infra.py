@@ -142,14 +142,14 @@ def test_render_cloudrun_disabled_strips_secrets_and_omits_empty_sa():
         commit_sha="ABCDEF1234",
         build_id="Build.123",
         trigger_id="Trig_1",
-        release_tag="v3.2.0",
+        release_tag="v3.3.0",
         runtime_sa="",
         tdx_enabled="false",
     )
 
     assert rendered["metadata"]["name"] == "nthu-data-api"
     assert rendered["metadata"]["labels"]["environment"] == "prod"
-    assert rendered["metadata"]["labels"]["release"] == "v3-2-0"
+    assert rendered["metadata"]["labels"]["release"] == "v3-3-0"
     assert rendered["metadata"]["labels"]["commit-sha"] == "abcdef1234"
     assert rendered["metadata"]["labels"]["gcb-build-id"] == "build-123"
     assert rendered["metadata"]["labels"]["gcb-trigger-id"] == "trig_1"
@@ -175,7 +175,7 @@ def test_render_cloudrun_enabled_keeps_secret_refs_and_runtime_sa():
         commit_sha="deadbeef",
         build_id="build-1",
         trigger_id="trig-1",
-        release_tag="v3.2.0",
+        release_tag="v3.3.0",
         runtime_sa="nthu-data-api-runtime@nthusa-data-api.iam.gserviceaccount.com",
         tdx_enabled="true",
         tdx_client_id_secret="custom-tdx-id",
