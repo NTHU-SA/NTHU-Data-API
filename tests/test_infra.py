@@ -229,7 +229,9 @@ def test_terraform_files_structure_and_security():
     assert "google_secret_manager_secret" in combined
     assert "roles/secretmanager.secretAccessor" in combined
     assert 'filename        = "infra/cloudbuild.yaml"' in combined
-    assert "ignore_changes" in (TERRAFORM_DIR / "cloud_run.tf").read_text(encoding="utf-8")
+    cloud_run = (TERRAFORM_DIR / "cloud_run.tf").read_text(encoding="utf-8")
+    assert "ignore_changes" in cloud_run
+    assert "scaling," in cloud_run
     assert "google_project_iam_custom_role" in combined
     assert "roles/run.developer" not in combined
     assert "run.services.create" not in combined

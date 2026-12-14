@@ -18,15 +18,15 @@ resource "google_cloudbuild_trigger" "release" {
   }
 
   substitutions = {
-    _AR_HOSTNAME            = "${var.region}-docker.pkg.dev"
-    _AR_REPOSITORY          = var.artifact_registry_repository
-    _AR_PROJECT_ID          = var.project_id
-    _PLATFORM               = "managed"
-    _SERVICE_NAME           = var.service_name
-    _DEPLOY_REGION          = var.region
-    _RUNTIME_SA             = google_service_account.runtime.email
-    _TDX_ENABLED            = tostring(var.tdx_enabled)
-    _TDX_CLIENT_ID_SECRET   = var.tdx_client_id_secret_id
+    _AR_HOSTNAME              = "${var.region}-docker.pkg.dev"
+    _AR_REPOSITORY            = var.artifact_registry_repository
+    _AR_PROJECT_ID            = var.project_id
+    _PLATFORM                 = "managed"
+    _SERVICE_NAME             = var.service_name
+    _DEPLOY_REGION            = var.region
+    _RUNTIME_SA               = google_service_account.runtime.email
+    _TDX_ENABLED              = tostring(var.tdx_enabled)
+    _TDX_CLIENT_ID_SECRET     = var.tdx_client_id_secret_id
     _TDX_CLIENT_SECRET_SECRET = var.tdx_client_secret_secret_id
   }
 

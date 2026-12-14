@@ -20,10 +20,10 @@ resource "google_secret_manager_secret" "tdx" {
 }
 
 resource "google_secret_manager_secret_iam_member" "runtime_accessor" {
-  for_each = google_secret_manager_secret.tdx
+  for_each = local.tdx_secret_ids
 
   project   = var.project_id
-  secret_id = each.value.secret_id
+  secret_id = google_secret_manager_secret.tdx[each.key].secret_id
   role      = "roles/secretmanager.secretAccessor"
   member    = google_service_account.runtime.member
 }
