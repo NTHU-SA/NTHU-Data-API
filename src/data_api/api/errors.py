@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from data_api.core.exceptions import (
     INTERNAL_ERROR_DETAIL,
     DataNotAvailableException,
+    FeatureDisabledException,
     UpstreamException,
 )
 
@@ -19,7 +20,7 @@ logger = logging.getLogger(__name__)
 def service_errors() -> Iterator[None]:
     try:
         yield
-    except DataNotAvailableException, UpstreamException, HTTPException:
+    except DataNotAvailableException, FeatureDisabledException, UpstreamException, HTTPException:
         raise
     except Exception as exc:
         logger.error("Unexpected request failure", exc_info=exc)

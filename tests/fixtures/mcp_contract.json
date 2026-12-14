@@ -223,6 +223,137 @@
       "type": "object"
     }
   },
+  "get_public_transit": {
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "coach_stop": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "mode": {
+          "default": "city_bus",
+          "enum": [
+            "city_bus",
+            "coach"
+          ],
+          "type": "string"
+        },
+        "route": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "stop": {
+          "anyOf": [
+            {
+              "enum": [
+                "北校門",
+                "第二綜合大樓",
+                "生科館(人社院)",
+                "台積館",
+                "清華大學",
+                "清大南大校區",
+                "新竹轉運站"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "result": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    }
+  },
+  "get_youbike_status": {
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "station": {
+          "anyOf": [
+            {
+              "enum": [
+                "清華大學(北校門)",
+                "清華大學(小吃部)",
+                "清華大學(台達館)",
+                "清華大學(南大校區)",
+                "清大夜市",
+                "赤土崎公園",
+                "仙宮公園"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "type": "object"
+    },
+    "output": {
+      "properties": {
+        "result": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    }
+  },
   "search_courses": {
     "input": {
       "additionalProperties": false,

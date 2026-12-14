@@ -41,3 +41,15 @@ class UpstreamResponseException(UpstreamException):
     """Raised when a live upstream response cannot be parsed or validated."""
 
     detail = "Invalid response from upstream service"
+
+
+class FeatureDisabledException(DataAPIException):
+    """Raised when an optional integration is disabled or not configured."""
+
+    status_code = 503
+    detail = "TDX transport service is disabled"
+
+    def __init__(self, detail: str | None = None):
+        if detail is not None:
+            self.detail = detail
+        super().__init__(self.detail)

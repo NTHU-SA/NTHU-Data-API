@@ -6,7 +6,7 @@ Settings are loaded from environment variables and .env file.
 
 import os
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -41,6 +41,25 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(
         default=["*"],
         description="CORS allowed origins",
+    )
+
+    # TDX transport settings
+    tdx_enabled: bool = Field(
+        default=False,
+        description="Enable TDX off-campus transport integration",
+    )
+    tdx_client_id: SecretStr = Field(
+        default=SecretStr(""),
+        description="TDX OAuth2 client ID",
+    )
+    tdx_client_secret: SecretStr = Field(
+        default=SecretStr(""),
+        description="TDX OAuth2 client secret",
+    )
+    tdx_cache_ttl: int = Field(
+        default=60,
+        gt=0,
+        description="TDX raw response cache TTL in seconds",
     )
 
 

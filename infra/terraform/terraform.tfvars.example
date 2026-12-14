@@ -1,0 +1,24 @@
+# Copy to terraform.tfvars (git-ignored) and adjust for your target GCP environment.
+# Never put TDX_CLIENT_ID or TDX_CLIENT_SECRET values in tfvars; upload them via gcloud stdin.
+
+project_id                   = "nthusa-data-api"
+region                       = "asia-east1"
+service_name                 = "nthu-data-api"
+artifact_registry_repository = "cloud-run-source-deploy"
+
+runtime_service_account_id  = "nthu-data-api-runtime"
+deployer_service_account_id = "nthu-data-api-deployer"
+
+# Keep false until Secret Manager versions for tdx-client-id and tdx-client-secret exist.
+tdx_enabled                  = false
+tdx_client_id_secret_id      = "tdx-client-id"
+tdx_client_secret_secret_id  = "tdx-client-secret"
+
+allow_unauthenticated = true
+deletion_protection   = true
+
+# Set true after connecting NTHU-SA/NTHU-Data-API in Cloud Build -> Repositories,
+# or import the existing trigger before setting true.
+manage_cloudbuild_trigger = false
+github_owner              = "NTHU-SA"
+github_repo               = "NTHU-Data-API"

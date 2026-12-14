@@ -13,3 +13,4 @@ coverage/
 coverage.xml
 .env
 tests/
+infra/

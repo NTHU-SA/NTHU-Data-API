@@ -161,3 +161,95 @@ class EnergyZoneResult(TypedDict):
 
 class EnergyResult(TypedDict):
     zones: list[EnergyZoneResult]
+
+
+class CityBusArrivalResult(TypedDict):
+    route_uid: str | None
+    sub_route_uid: str | None
+    route_name: str
+    route_name_en: str | None
+    sub_route_name: str
+    sub_route_name_en: str | None
+    direction: int | None
+    destination: str | None
+    destination_en: str | None
+    headsign: str | None
+    headsign_en: str | None
+    stop_name: str
+    stop_name_en: str | None
+    status: str
+    estimate_seconds: int | None
+    estimate_minutes: int | None
+    next_bus_time: str | None
+    is_last_bus: bool | None
+    tracking_url: str
+    source_updated_at: str | None
+    is_fresh: bool
+
+
+class CityBusStopArrivalsResult(TypedDict):
+    stop_id: str
+    stop_name: str
+    stop_name_en: str
+    source_updated_at: str | None
+    arrivals: list[CityBusArrivalResult]
+
+
+CityBusResult = list[CityBusStopArrivalsResult]
+
+
+class CoachStopArrivalResult(TypedDict):
+    stop_uid: str | None
+    stop_sequence: int | None
+    stop_name: str
+    stop_name_en: str | None
+    status: str
+    estimate_seconds: int | None
+    estimate_minutes: int | None
+    next_bus_time: str | None
+    is_last_bus: bool | None
+    source_updated_at: str | None
+    is_fresh: bool
+
+
+class CoachDirectionArrivalsResult(TypedDict):
+    route_id: str
+    route_name: str
+    route_name_en: str | None
+    direction: int
+    destination: str | None
+    destination_en: str | None
+    headsign: str | None
+    headsign_en: str | None
+    source_updated_at: str | None
+    stops: list[CoachStopArrivalResult]
+
+
+CoachResult = list[CoachDirectionArrivalsResult]
+
+
+PublicTransitResult = CityBusResult | CoachResult
+
+
+class YouBikeStationResult(TypedDict):
+    station_id: str
+    station_uid: str | None
+    name: str
+    short_name: str
+    name_en: str
+    address: str | None
+    address_en: str | None
+    latitude: float | None
+    longitude: float | None
+    capacity: int | None
+    status: str
+    service_status: int | None
+    available_rent_bikes: int | None
+    available_return_bikes: int | None
+    general_bikes: int | None
+    electric_bikes: int | None
+    source_updated_at: str | None
+    is_fresh: bool
+
+
+YouBikeResult = list[YouBikeStationResult]

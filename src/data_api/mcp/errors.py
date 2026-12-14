@@ -6,7 +6,11 @@ from contextlib import contextmanager
 
 from fastmcp.exceptions import ToolError
 
-from data_api.core.exceptions import INTERNAL_ERROR_DETAIL, UpstreamException
+from data_api.core.exceptions import (
+    INTERNAL_ERROR_DETAIL,
+    FeatureDisabledException,
+    UpstreamException,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +19,8 @@ logger = logging.getLogger(__name__)
 def live_tool_errors() -> Iterator[None]:
     try:
         yield
+    except FeatureDisabledException as exc:
+        raise ToolError(exc.detail) from exc
     except UpstreamException as exc:
         logger.warning("Live MCP upstream request failed", exc_info=exc)
         raise ToolError(exc.detail) from exc

@@ -21,6 +21,7 @@ from data_api.domain.energy.services import EnergyService, energy_service
 from data_api.domain.libraries.services import LibrariesService, ctx, libraries_service
 from data_api.domain.locations.services import LocationsService, locations_service
 from data_api.domain.newsletters.services import NewslettersService, newsletters_service
+from data_api.domain.transport.services import TransportService, transport_service
 
 
 @dataclass
@@ -36,6 +37,7 @@ class Runtime:
     libraries: LibrariesService
     locations: LocationsService
     newsletters: NewslettersService
+    transport: TransportService
 
     @classmethod
     def create(cls, manager: NTHUDataManager | None = None) -> "Runtime":
@@ -55,6 +57,7 @@ class Runtime:
             LibrariesService(manager),
             LocationsService(manager),
             NewslettersService(manager),
+            TransportService(),
         )
 
     @asynccontextmanager
@@ -64,14 +67,18 @@ class Runtime:
         async with AsyncExitStack() as stack:
             energy_client = await stack.enter_async_context(httpx.AsyncClient())
             library_client = await stack.enter_async_context(httpx.AsyncClient(verify=ctx))
+            tdx_client = await stack.enter_async_context(httpx.AsyncClient(timeout=3.0))
             self.energy.client = energy_client
             self.libraries.client = library_client
+            self.transport.client = tdx_client
             try:
                 await stack.enter_async_context(self.datasets.lifespan())
                 yield
             finally:
                 self.energy.client = None
                 self.libraries.client = None
+                self.transport.client = None
+                self.transport.reset()
                 self.buses.reset()
 
 
@@ -87,6 +94,7 @@ default_runtime = Runtime(
     libraries_service,
     locations_service,
     newsletters_service,
+    transport_service,
 )
 _active_runtime: ContextVar[Runtime | None] = ContextVar("data_api_runtime", default=None)
 

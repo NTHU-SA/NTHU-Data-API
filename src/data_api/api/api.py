@@ -20,6 +20,7 @@ from data_api.core import config
 from data_api.core.exceptions import (
     INTERNAL_ERROR_DETAIL,
     DataNotAvailableException,
+    FeatureDisabledException,
     UpstreamException,
 )
 from data_api.core.settings import settings
@@ -36,6 +37,10 @@ async def lifespan(app: FastAPI):
     runtime: Runtime = app.state.runtime
     async with runtime.lifespan():
         app.state.datasets = runtime.datasets
+        if runtime.transport.enabled and not runtime.transport.has_credentials:
+            logger.warning(
+                "TDX transport is enabled without credentials; /transport endpoints will return 503"
+            )
         results = await runtime.datasets.prefetch(config.PREFETCH_ENDPOINTS)
         logging.getLogger(__name__).info(
             "Data startup: %s/%s datasets usable", sum(results.values()), len(results)
@@ -120,6 +125,10 @@ def create_app(runtime: Runtime | None = None) -> FastAPI:
     async def dataset_unavailable(request: Request, exc: DataNotAvailableException):
         return JSONResponse(status_code=503, content={"detail": "Service temporarily unavailable"})
 
+    @app.exception_handler(FeatureDisabledException)
+    async def feature_disabled(request: Request, exc: FeatureDisabledException):
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
     @app.exception_handler(UpstreamException)
     async def upstream_failure(request: Request, exc: UpstreamException):
         logger.warning("Live upstream request failed", exc_info=exc)
@@ -155,6 +164,7 @@ def create_app(runtime: Runtime | None = None) -> FastAPI:
             "X-Process-Time",
             "X-Data-Commit-Hash",
             "X-Total-Count",
+            "X-TDX-Fetched-At",
         ],
     )
 
@@ -200,6 +210,7 @@ def create_app(runtime: Runtime | None = None) -> FastAPI:
         newsletters,
         ping,
     )
+    from data_api.api.routers import transport as transport_router
 
     app.include_router(ping.router)
     app.include_router(announcements.router, prefix="/announcements", tags=["Announcements"])
@@ -212,6 +223,7 @@ def create_app(runtime: Runtime | None = None) -> FastAPI:
     app.include_router(libraries.router, prefix="/libraries", tags=["Libraries"])
     app.include_router(locations.router, prefix="/locations", tags=["Locations"])
     app.include_router(newsletters.router, prefix="/newsletters", tags=["Newsletters"])
+    app.include_router(transport_router.router, prefix="/transport", tags=["Transport"])
 
     return app
 

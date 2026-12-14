@@ -1,4 +1,4 @@
-# Configure the GCP trigger for stable vX.Y.Z tags and this repository file.
+# Configure the GCP trigger for stable vX.Y.Z tags and infra/cloudbuild.yaml.
 timeout: 1800s
 options:
   substitutionOption: ALLOW_LOOSE
@@ -13,6 +13,10 @@ substitutions:
   _SERVICE_NAME: nthu-data-api
   REPO_NAME: nthu-data-api
   _DEPLOY_REGION: asia-east1
+  _RUNTIME_SA: ""
+  _TDX_ENABLED: "false"
+  _TDX_CLIENT_ID_SECRET: tdx-client-id
+  _TDX_CLIENT_SECRET_SECRET: tdx-client-secret
 
 steps:
   - id: validate-and-test
@@ -32,8 +36,8 @@ steps:
           'uv @ https://files.pythonhosted.org/packages/7a/b0/4cceeef80da0e8627bf3afb628930d5ea8e857f9c2aacbcda8598a5b82aa/uv-0.12.22-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl#sha256=680769ef701922dd93426b73476073411941f51ac46991a6e5c5a6efbf68a713'
         uv sync --locked --all-groups
         uv run --no-sync python -m data_api.checks.release --tag "$$RELEASE_TAG"
-        uv run --no-sync ruff check src tests main.py
-        uv run --no-sync ruff format --check src tests main.py
+        uv run --no-sync ruff check src tests main.py infra
+        uv run --no-sync ruff format --check src tests main.py infra
         uv run --no-sync pytest -n auto tests --cov=src --cov=tests --cov-fail-under=85
         uv run --no-sync python -m data_api.checks.openapi
         uv run --no-sync python -m data_api.checks.mcp
@@ -63,17 +67,44 @@ steps:
       - push
       - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/$REPO_NAME/${_SERVICE_NAME}:$TAG_NAME
 
+  - id: RenderCloudRun
+    name: python:3.15-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
+    entrypoint: /workspace/.venv/bin/python
+    args:
+      - infra/render_cloudrun.py
+      - --template
+      - infra/cloudrun.yaml
+      - --output
+      - /workspace/cloudrun.rendered.yaml
+      - --service-name
+      - $_SERVICE_NAME
+      - --image
+      - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/$REPO_NAME/${_SERVICE_NAME}:$COMMIT_SHA
+      - --commit-sha
+      - $COMMIT_SHA
+      - --build-id
+      - $BUILD_ID
+      - --trigger-id
+      - $_TRIGGER_ID
+      - --release-tag
+      - $TAG_NAME
+      - --runtime-sa
+      - $_RUNTIME_SA
+      - --tdx-enabled
+      - $_TDX_ENABLED
+      - --tdx-client-id-secret
+      - $_TDX_CLIENT_ID_SECRET
+      - --tdx-client-secret-secret
+      - $_TDX_CLIENT_SECRET_SECRET
+
   - id: Deploy
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
     entrypoint: gcloud
     args:
       - run
       - services
-      - update
-      - $_SERVICE_NAME
-      - --platform=$_PLATFORM
-      - --image=${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/$REPO_NAME/${_SERVICE_NAME}:$COMMIT_SHA
-      - --labels=managed-by=gcp-cloud-build-deploy-cloud-run,commit-sha=$COMMIT_SHA,gcb-build-id=$BUILD_ID,gcb-trigger-id=$_TRIGGER_ID
+      - replace
+      - /workspace/cloudrun.rendered.yaml
       - --region=$_DEPLOY_REGION
       - --quiet
 

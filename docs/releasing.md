@@ -7,9 +7,9 @@ For local setup, tests and external data checks, see the
 [3.0 migration guide](migration-3.0.md).
 
 The API maintains one live version. GitHub Actions checks pull requests and main.
-`cloudbuild.yaml` validates release tags, builds and publishes container images,
-then updates the existing Cloud Run service using the supplied GCP configuration.
-Trigger filters are managed in GCP. Preparing a version, merging a PR, publishing
+[`infra/cloudbuild.yaml`](../infra/cloudbuild.yaml) validates release tags, builds and publishes container images,
+then renders [`infra/cloudrun.yaml`](../infra/cloudrun.yaml) to replace the Cloud Run service configuration using the supplied GCP setup.
+Trigger filters are managed in GCP (see also [infra guide](../infra/README.md)). Preparing a version, merging a PR, publishing
 an image, creating a GitHub Release, and deploying are separate operations.
 
 ## Contents
@@ -116,9 +116,9 @@ not need to be recreated just to switch from branch to tag events.
 | Event | **Push new tag**, not branch push or GitHub Release |
 | Tag RE2 expression | Stable `vX.Y.Z` only; copy the expression below |
 | Invert expression | Disabled |
-| Build configuration | Repository root `cloudbuild.yaml` at the tagged commit, not an inline configuration |
+| Build configuration | `infra/cloudbuild.yaml` at the tagged commit, not an inline configuration |
 | Artifact Registry | Defaults to `asia-east1-docker.pkg.dev/nthusa-data-api/cloud-run-source-deploy/nthu-data-api/nthu-data-api` |
-| Cloud Run | Defaults to existing `nthu-data-api` in `asia-east1` |
+| Cloud Run | Defaults to `nthu-data-api` in `asia-east1` (provisioned by [`infra/terraform/`](../infra/terraform/)) |
 
 ```text
 ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$
@@ -130,8 +130,11 @@ Disable old branch-based deployment triggers before merging release changes.
 Verify that ordinary main/PR events do not deploy.
 
 The YAML preserves the provided `_AR_*`, `_SERVICE_NAME`, `_DEPLOY_REGION`,
-`_PLATFORM`, `REPO_NAME` and `_TRIGGER_ID` substitutions. Keep the existing build
-identity and verify any trigger-level overrides. If creating a new trigger instead
+`_PLATFORM`, `REPO_NAME` and `_TRIGGER_ID` substitutions, and adds optional
+`_RUNTIME_SA`, `_TDX_ENABLED` (`"false"` by default), `_TDX_CLIENT_ID_SECRET`
+and `_TDX_CLIENT_SECRET_SECRET` overrides. Keep the existing build identity (or
+provision the dedicated accounts via [`infra/terraform/`](../infra/terraform/))
+and verify any trigger-level overrides. If creating a new trigger instead
 of editing the existing one, update `_TRIGGER_ID` to match.
 
 The build identity needs source access, Artifact Registry Writer on the target
@@ -144,16 +147,20 @@ the stable release tag matches `pyproject.toml` and `uv.lock`. It installs locke
 dependencies, runs formatting, full offline tests with the 85% coverage threshold,
 and REST/MCP contract checks before building the existing Dockerfile with the
 original `--no-cache` option. It pushes both `$TAG_NAME` and `$COMMIT_SHA` image
-tags before updating Cloud Run to the commit-tagged image. The `images` setting
-also records the published artifacts in Cloud Build. Source versions are never
-rewritten during a build.
+tags before rendering [`infra/cloudrun.yaml`](../infra/cloudrun.yaml) and
+replacing the Cloud Run service configuration via `gcloud run services replace`.
+The `images` setting also records the published artifacts in Cloud Build. Source
+versions are never rewritten during a build.
 
-Deployment preserves the existing service configuration except for the image and
-the existing Cloud Build tracking labels. The YAML does not add candidate
-revisions, GCS locks, custom traffic promotion, authenticated smoke tokens or
-automatic rollback. Monitor the deployment in GCP and use its service revision
-controls if rollback is needed. The existing external API smoke check remains
-available separately:
+Deployment applies the declarative service specification in
+[`infra/cloudrun.yaml`](../infra/cloudrun.yaml) (including `GET /` probes,
+runtime env vars, Cloud Build tracking labels, and Secret Manager mounts when
+`_TDX_ENABLED=true`). Secret values themselves are provisioned out-of-band in
+Secret Manager as documented in [infra guide](../infra/README.md). The YAML does
+not add candidate revisions, GCS locks, custom traffic promotion, authenticated
+smoke tokens or automatic rollback. Monitor the deployment in GCP and use its
+service revision controls if rollback is needed. The existing external API smoke
+check remains available separately:
 
 ```sh
 uv run --locked python -m data_api.checks.smoke --api-url https://api.nthusa.tw

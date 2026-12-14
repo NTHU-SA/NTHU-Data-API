@@ -2429,6 +2429,308 @@
         }
       }
     },
+    "GET /transport/city-buses": {
+      "deprecated": false,
+      "operationId": "getCityBusArrivals",
+      "parameters": {
+        "query:route": {
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "query:stop": {
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CityBusStop"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/CityBusStopArrivals"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "headers": {
+            "X-TDX-Fetched-At": {
+              "schema": {
+                "format": "date-time",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        },
+        "500": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "502": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "503": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "504": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "GET /transport/coaches": {
+      "deprecated": false,
+      "operationId": "getCoachArrivals",
+      "parameters": {
+        "query:direction": {
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "query:route": {
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoachRoute"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "query:stop": {
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/CoachDirectionArrivals"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "headers": {
+            "X-TDX-Fetched-At": {
+              "schema": {
+                "format": "date-time",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        },
+        "500": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "502": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "503": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "504": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "GET /transport/youbike": {
+      "deprecated": false,
+      "operationId": "getYouBikeStations",
+      "parameters": {
+        "query:station": {
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YouBikeStation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/YouBikeStationStatus"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "headers": {
+            "X-TDX-Fetched-At": {
+              "schema": {
+                "format": "date-time",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        },
+        "500": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "502": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "503": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "504": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        }
+      }
+    },
     "POST /courses/query": {
       "deprecated": false,
       "operationId": "queryCourses",
@@ -2687,6 +2989,17 @@
         "department"
       ],
       "type": "object"
+    },
+    "BusArrivalStatus": {
+      "enum": [
+        "normal",
+        "not_departed",
+        "no_stop",
+        "last_bus_passed",
+        "no_service",
+        "unavailable"
+      ],
+      "type": "string"
     },
     "BusArriveTime": {
       "properties": {
@@ -2967,6 +3280,434 @@
         "start",
         "end",
         "all_day"
+      ],
+      "type": "object"
+    },
+    "CityBusArrival": {
+      "properties": {
+        "destination": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "destination_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimate_minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimate_seconds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "headsign": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "headsign_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "is_fresh": {
+          "default": false,
+          "type": "boolean"
+        },
+        "is_last_bus": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_bus_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "route_name": {
+          "type": "string"
+        },
+        "route_name_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "route_uid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/BusArrivalStatus"
+        },
+        "stop_name": {
+          "type": "string"
+        },
+        "stop_name_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sub_route_name": {
+          "type": "string"
+        },
+        "sub_route_name_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sub_route_uid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tracking_url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "route_name",
+        "sub_route_name",
+        "stop_name",
+        "status",
+        "tracking_url"
+      ],
+      "type": "object"
+    },
+    "CityBusStop": {
+      "enum": [
+        "北校門",
+        "第二綜合大樓",
+        "生科館(人社院)",
+        "台積館",
+        "清華大學",
+        "清大南大校區",
+        "新竹轉運站"
+      ],
+      "type": "string"
+    },
+    "CityBusStopArrivals": {
+      "properties": {
+        "arrivals": {
+          "items": {
+            "$ref": "#/components/schemas/CityBusArrival"
+          },
+          "type": "array"
+        },
+        "source_updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stop_id": {
+          "$ref": "#/components/schemas/CityBusStop"
+        },
+        "stop_name": {
+          "type": "string"
+        },
+        "stop_name_en": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "stop_id",
+        "stop_name",
+        "stop_name_en"
+      ],
+      "type": "object"
+    },
+    "CoachDirectionArrivals": {
+      "properties": {
+        "destination": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "destination_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "direction": {
+          "type": "integer"
+        },
+        "headsign": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "headsign_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "route_id": {
+          "type": "string"
+        },
+        "route_name": {
+          "type": "string"
+        },
+        "route_name_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stops": {
+          "items": {
+            "$ref": "#/components/schemas/CoachStopArrival"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "route_id",
+        "route_name",
+        "direction"
+      ],
+      "type": "object"
+    },
+    "CoachRoute": {
+      "enum": [
+        "2011",
+        "1822",
+        "9003",
+        "1728",
+        "1250"
+      ],
+      "type": "string"
+    },
+    "CoachStopArrival": {
+      "properties": {
+        "estimate_minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimate_seconds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "is_fresh": {
+          "default": false,
+          "type": "boolean"
+        },
+        "is_last_bus": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_bus_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/BusArrivalStatus"
+        },
+        "stop_name": {
+          "type": "string"
+        },
+        "stop_name_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stop_sequence": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stop_uid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "stop_name",
+        "status"
       ],
       "type": "object"
     },
@@ -4189,6 +4930,179 @@
         "loc",
         "msg",
         "type"
+      ],
+      "type": "object"
+    },
+    "YouBikeServiceStatus": {
+      "enum": [
+        "live",
+        "offline",
+        "stale",
+        "unavailable"
+      ],
+      "type": "string"
+    },
+    "YouBikeStation": {
+      "enum": [
+        "清華大學(北校門)",
+        "清華大學(小吃部)",
+        "清華大學(台達館)",
+        "清華大學(南大校區)",
+        "清大夜市",
+        "赤土崎公園",
+        "仙宮公園"
+      ],
+      "type": "string"
+    },
+    "YouBikeStationStatus": {
+      "properties": {
+        "address": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "address_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "available_rent_bikes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "available_return_bikes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "capacity": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "electric_bikes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "general_bikes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "is_fresh": {
+          "default": false,
+          "type": "boolean"
+        },
+        "latitude": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "longitude": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "name_en": {
+          "type": "string"
+        },
+        "service_status": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "short_name": {
+          "type": "string"
+        },
+        "source_updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "station_id": {
+          "$ref": "#/components/schemas/YouBikeStation"
+        },
+        "station_uid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/YouBikeServiceStatus"
+        }
+      },
+      "required": [
+        "station_id",
+        "name",
+        "short_name",
+        "name_en",
+        "status"
       ],
       "type": "object"
     }

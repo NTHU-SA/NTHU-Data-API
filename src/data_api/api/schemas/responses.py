@@ -24,3 +24,9 @@ COUNTED_SNAPSHOT_RESPONSES = {
     **SNAPSHOT_RESPONSES,
     200: {"headers": COUNT_HEADERS},
 }
+TDX_FETCH_HEADERS = {
+    "X-TDX-Fetched-At": {
+        "description": "UTC timestamp when the active TDX live feed was fetched",
+        "schema": {"type": "string", "format": "date-time"},
+    }
+}

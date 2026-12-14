@@ -16,6 +16,8 @@ async def test_tool_names_and_titles_exposed_to_clients():
         "get_library_info": "查詢圖書館資訊",
         "get_newsletters": "搜尋電子報列表",
         "get_energy_usage": "查詢校園即時用電",
+        "get_public_transit": "查詢校外公車客運",
+        "get_youbike_status": "查詢清大 YouBike",
     }
 
     async with Client(mcp) as client:
