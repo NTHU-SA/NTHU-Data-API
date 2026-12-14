@@ -47,6 +47,7 @@ def tdx_env(monkeypatch):
     monkeypatch.setattr(settings, "tdx_cache_ttl", 60)
     transport_service.reset()
     transport_service.tdx._clock = timer
+    transport_service.tdx._request_interval = 0
     transport_service._now = lambda: BASE_NOW
     yield timer
     transport_service.reset()
@@ -66,6 +67,7 @@ def make_client(reply, *, clock=None, cache_ttl: float = 60.0) -> TdxClient:
         client_secret="csecret",
         cache_ttl=cache_ttl,
         clock=clock_fn,
+        request_interval=0,
     )
 
 
@@ -199,7 +201,13 @@ async def test_tdx_token_cache_eviction_on_401_and_invalid_token_payload():
         return httpx.Response(200, json=[])
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as http:
-        client = TdxClient(client=http, client_id="cid", client_secret="csecret", clock=clock)
+        client = TdxClient(
+            client=http,
+            client_id="cid",
+            client_secret="csecret",
+            clock=clock,
+            request_interval=0,
+        )
         with pytest.raises(UpstreamException):
             await client._get("probe", "Bike/Station/City/Hsinchu")
         assert token_calls == 1
@@ -285,6 +293,33 @@ async def test_tdx_feed_groups_serialize_requests_to_avoid_rate_limits():
         assert max_active == 1
     finally:
         await client.client.aclose()
+
+
+async def test_tdx_data_requests_are_paced(monkeypatch):
+    now = 0.0
+    delays: list[float] = []
+
+    async def sleep(delay):
+        nonlocal now
+        delays.append(delay)
+        now += delay
+
+    async def reply(request):
+        return httpx.Response(200, json=[])
+
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(reply)) as http:
+        client = TdxClient(
+            client=http,
+            client_id="cid",
+            client_secret="secret",
+            clock=lambda: now,
+            request_interval=1,
+        )
+        client._token = AsyncMock(return_value="tok")
+        await client.get_youbike_feeds()
+
+    assert delays == [1]
 
 
 async def test_tdx_failed_feed_retries_without_caching_errors():

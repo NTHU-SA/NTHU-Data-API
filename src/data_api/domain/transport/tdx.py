@@ -30,6 +30,7 @@ FETCH_TIMEOUT_SECONDS = 5.0
 HTTP_TIMEOUT_SECONDS = 3.0
 TOKEN_REFRESH_MARGIN_SECONDS = 30
 DATA_CACHE_MAXSIZE = 128
+REQUEST_INTERVAL_SECONDS = 1.0
 NESTED_OBJECT_FIELDS = {
     "AvailableRentBikesDetail",
     "DestinationStopName",
@@ -148,6 +149,7 @@ class TdxClient:
         cache_ttl: float | None = None,
         clock: Callable[[], float] = monotonic,
         timestamp_fn: Callable[[], datetime] = lambda: datetime.now(UTC),
+        request_interval: float = REQUEST_INTERVAL_SECONDS,
     ):
         self.client = client
         self._client_id = client_id
@@ -155,6 +157,7 @@ class TdxClient:
         self._cache_ttl = cache_ttl
         self._clock = clock
         self._timestamp_fn = timestamp_fn
+        self._request_interval = request_interval
         self._token_entry: tuple[str, float] | None = None
         self._token_lock = asyncio.Lock()
         self._data = _MonotonicTTLCache(
@@ -165,6 +168,8 @@ class TdxClient:
         )
         self._pending: dict[tuple[Any, ...], asyncio.Task[list[dict[str, Any]]]] = {}
         self._operation_fetched_at: dict[str, datetime] = {}
+        self._request_lock = asyncio.Lock()
+        self._last_request_at: float | None = None
 
     def _get_client_id(self) -> str:
         raw = (
@@ -194,6 +199,7 @@ class TdxClient:
         self._token_entry = None
         self._data.clear()
         self._operation_fetched_at.clear()
+        self._last_request_at = None
         for task in self._pending.values():
             task.cancel()
         self._pending.clear()
@@ -273,6 +279,15 @@ class TdxClient:
         ]
         return min(timestamps) if timestamps else None
 
+    async def _wait_for_request_slot(self) -> None:
+        """Pace TDX data calls without retrying rate-limited requests."""
+        async with self._request_lock:
+            if self._last_request_at is not None:
+                delay = self._request_interval - (self._clock() - self._last_request_at)
+                if delay > 0:
+                    await asyncio.sleep(delay)
+            self._last_request_at = self._clock()
+
     async def _fetch(
         self,
         operation: str,
@@ -287,6 +302,7 @@ class TdxClient:
                 live_client(self.client) as http,
             ):
                 token = await self._token(http)
+                await self._wait_for_request_slot()
                 response = await http.get(
                     f"{API_URL}/{path}",
                     params={"$format": "JSON", **(params or {})},
