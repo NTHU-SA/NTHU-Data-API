@@ -55,16 +55,23 @@ terraform output
 
 ## 2. 上傳 TDX Secret Manager 憑證
 
-**嚴禁將真實密鑰寫入 `.tfvars`、YAML 或指令歷史。** 請使用 `--data-file=-` 搭配不留 shell 歷史的方式寫入 Secret 版本：
+**嚴禁將真實密鑰寫入 `.tfvars`、YAML 或指令歷史。** 使用 `read -s`
+從終端安全讀取後，透過標準輸入寫入 Secret 版本：
 
 ```sh
-printf '%s' 'YOUR_TDX_CLIENT_ID' | gcloud secrets versions add tdx-client-id \
+read -r -s TDX_CLIENT_ID
+printf '\n'
+printf '%s' "$TDX_CLIENT_ID" | gcloud secrets versions add tdx-client-id \
   --project=nthusa-data-api \
   --data-file=-
+unset TDX_CLIENT_ID
 
-printf '%s' 'YOUR_TDX_CLIENT_SECRET' | gcloud secrets versions add tdx-client-secret \
+read -r -s TDX_CLIENT_SECRET
+printf '\n'
+printf '%s' "$TDX_CLIENT_SECRET" | gcloud secrets versions add tdx-client-secret \
   --project=nthusa-data-api \
   --data-file=-
+unset TDX_CLIENT_SECRET
 ```
 
 確認兩個 Secret 都已有 `ENABLED` 狀態的版本：
@@ -85,7 +92,7 @@ gcloud secrets versions list tdx-client-secret --project=nthusa-data-api --filte
   - `_RUNTIME_SA`：`nthu-data-api-runtime@nthusa-data-api.iam.gserviceaccount.com`
   - `_TDX_ENABLED`：在 Secret 版本建立完成後設為 `"true"`；未設定 Secret 前保持預設 `"false"` 仍可正常部署，僅 `/transport/*` 與對應 MCP 工具回傳 `503`／停用錯誤。
 
-若手動變更 Trigger 執行的 Service Account，請同步確認該部署帳號具備 `terraform/iam.tf` 與 `terraform/cloud_run.tf` 中的最小權限（Artifact Registry Writer、Logs Writer、Cloud Run Developer 及 Runtime SA 的 Service Account User）。
+若手動變更 Trigger 執行的 Service Account，請同步確認該部署帳號具備 `terraform/iam.tf` 與 `terraform/cloud_run.tf` 中的最小權限（Artifact Registry Writer、Logs Writer、專用 Cloud Run 部署角色及 Runtime SA 的 Service Account User）。
 
 ---
 

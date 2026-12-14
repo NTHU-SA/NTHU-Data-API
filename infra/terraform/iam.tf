@@ -28,6 +28,20 @@ resource "google_project_iam_member" "deployer_log_writer" {
   member  = google_service_account.deployer.member
 }
 
+resource "google_project_iam_custom_role" "cloud_run_deployer" {
+  project     = var.project_id
+  role_id     = "nthuDataApiCloudRunDeployer"
+  title       = "NTHU Data API Cloud Run Deployer"
+  description = "Deploy revisions for the NTHU Data API Cloud Run service."
+
+  permissions = [
+    "run.operations.get",
+    "run.services.create",
+    "run.services.get",
+    "run.services.update",
+  ]
+}
+
 resource "google_service_account_iam_member" "deployer_acts_as_runtime" {
   service_account_id = google_service_account.runtime.name
   role               = "roles/iam.serviceAccountUser"

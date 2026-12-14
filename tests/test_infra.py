@@ -42,6 +42,7 @@ def test_cloudbuild_config_lives_under_infra_and_is_valid():
     render_step = next(s for s in cloudbuild["steps"] if s["id"] == "RenderCloudRun")
     assert "infra/render_cloudrun.py" in render_step["args"]
     assert "infra/cloudrun.yaml" in render_step["args"]
+    assert "--tdx-client-secret-secret" in render_step["args"]
 
     deploy_step = next(s for s in cloudbuild["steps"] if s["id"] == "Deploy")
     assert deploy_step["args"][:3] == ["run", "services", "replace"]
@@ -131,14 +132,18 @@ def test_render_cloudrun_enabled_keeps_secret_refs_and_runtime_sa():
 
 def test_render_cloudrun_cli_and_guardrails(tmp_path, monkeypatch):
     renderer = _load_renderer()
+    template = tmp_path / "infra" / "cloudrun.yaml"
+    template.parent.mkdir()
+    template.write_text((INFRA_DIR / "cloudrun.yaml").read_text(encoding="utf-8"))
     output = tmp_path / "out.yaml"
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
         sys,
         "argv",
         [
             "render_cloudrun.py",
             "--template",
-            str(INFRA_DIR / "cloudrun.yaml"),
+            str(template),
             "--output",
             str(output),
             "--service-name",
@@ -151,6 +156,8 @@ def test_render_cloudrun_cli_and_guardrails(tmp_path, monkeypatch):
             "b1",
             "--trigger-id",
             "t1",
+            "--runtime-sa",
+            "runtime@example.iam.gserviceaccount.com",
             "--tdx-enabled",
             "true",
         ],
@@ -170,6 +177,19 @@ def test_render_cloudrun_cli_and_guardrails(tmp_path, monkeypatch):
             build_id="1",
             trigger_id="2",
         )
+    with pytest.raises(ValueError, match="runtime service account"):
+        renderer.render_manifest(
+            template.read_text(encoding="utf-8"),
+            service_name="svc",
+            image="img",
+            commit_sha="abc",
+            build_id="1",
+            trigger_id="2",
+            runtime_sa="",
+            tdx_enabled="true",
+        )
+    with pytest.raises(ValueError, match="outside the working directory"):
+        renderer.safe_path(tmp_path.parent / "outside.yaml")
     with pytest.raises(ValueError, match="reserved PORT"):
         renderer.render_manifest(
             bad_template.replace("DEV_MODE", "PORT"),
@@ -210,3 +230,5 @@ def test_terraform_files_structure_and_security():
     assert "roles/secretmanager.secretAccessor" in combined
     assert 'filename        = "infra/cloudbuild.yaml"' in combined
     assert "ignore_changes" in (TERRAFORM_DIR / "cloud_run.tf").read_text(encoding="utf-8")
+    assert "google_project_iam_custom_role" in combined
+    assert "roles/run.developer" not in combined

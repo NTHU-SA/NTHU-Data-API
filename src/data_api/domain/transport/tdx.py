@@ -30,6 +30,18 @@ FETCH_TIMEOUT_SECONDS = 5.0
 HTTP_TIMEOUT_SECONDS = 3.0
 TOKEN_REFRESH_MARGIN_SECONDS = 30
 DATA_CACHE_MAXSIZE = 128
+NESTED_OBJECT_FIELDS = {
+    "AvailableRentBikesDetail",
+    "DestinationStopName",
+    "RouteName",
+    "StationAddress",
+    "StationName",
+    "StationPosition",
+    "StopName",
+    "SubRouteName",
+}
+NESTED_LIST_FIELDS = {"Stops", "SubRoutes"}
+LOCALIZED_TEXT_FIELDS = {"En", "Zh_tw"}
 
 
 def _route_key(row: dict[str, Any]) -> tuple[Any, Any, Any]:
@@ -72,6 +84,31 @@ def _raise_taskgroup_error(group: ExceptionGroup[Exception]) -> NoReturn:
             if isinstance(exc, target):
                 raise exc from group
     raise leaves[0] from group
+
+
+def _validate_tdx_row(row: Any) -> None:
+    if not isinstance(row, dict):
+        raise UpstreamResponseException("Invalid TDX response payload")
+
+    for field in NESTED_OBJECT_FIELDS & row.keys():
+        value = row[field]
+        if value is not None and not isinstance(value, dict):
+            raise UpstreamResponseException("Invalid TDX response payload")
+        if isinstance(value, dict):
+            _validate_tdx_row(value)
+
+    for field in NESTED_LIST_FIELDS & row.keys():
+        value = row[field]
+        if value is not None:
+            if not isinstance(value, list):
+                raise UpstreamResponseException("Invalid TDX response payload")
+            for item in value:
+                _validate_tdx_row(item)
+
+    for field in LOCALIZED_TEXT_FIELDS & row.keys():
+        value = row[field]
+        if value is not None and not isinstance(value, str):
+            raise UpstreamResponseException("Invalid TDX response payload")
 
 
 class _MonotonicTTLCache:
@@ -168,6 +205,8 @@ class TdxClient:
         """Clear cached tokens, responses, and in-flight task tracking."""
         self._token_entry = None
         self._data.clear()
+        for task in self._pending.values():
+            task.cancel()
         self._pending.clear()
 
     async def _token(self, http: httpx.AsyncClient) -> str:
@@ -211,8 +250,9 @@ class TdxClient:
             return cached
 
         def completed(done_task: asyncio.Task[list[dict[str, Any]]]) -> None:
-            if self._pending.get(key) is done_task:
-                self._pending.pop(key, None)
+            if self._pending.get(key) is not done_task:
+                return
+            self._pending.pop(key, None)
             if not done_task.cancelled() and done_task.exception() is None:
                 self._data.set(key, done_task.result())
 
@@ -254,6 +294,8 @@ class TdxClient:
                 rows = response.json()
                 if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
                     raise UpstreamResponseException("Invalid TDX response payload")
+                for row in rows:
+                    _validate_tdx_row(row)
         except FeatureDisabledException:
             raise
         except (TimeoutError, httpx.TimeoutException) as error:

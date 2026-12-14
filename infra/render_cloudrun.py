@@ -1,6 +1,7 @@
 """Render infra/cloudrun.yaml for Cloud Build deployment or local inspection."""
 
 import argparse
+import os
 import re
 from copy import deepcopy
 from pathlib import Path
@@ -23,6 +24,15 @@ def is_truthy(value: str | bool) -> bool:
     if isinstance(value, bool):
         return value
     return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def safe_path(path: Path) -> Path:
+    """Resolve a CLI path and reject locations outside the working directory."""
+    base_dir = os.path.realpath(os.getcwd())
+    resolved = os.path.realpath(path)
+    if resolved != base_dir and not resolved.startswith(base_dir + os.sep):
+        raise ValueError(f"Path is outside the working directory: {path}")
+    return Path(resolved)
 
 
 def _replace_placeholders(node: Any, mapping: dict[str, str]) -> Any:
@@ -76,6 +86,8 @@ def render_manifest(
         raise ValueError("Cloud Run template must parse to a YAML mapping")
 
     enabled = is_truthy(tdx_enabled)
+    if enabled and not runtime_sa.strip():
+        raise ValueError("A runtime service account is required when TDX is enabled")
     release_source = release_tag.strip() or commit_sha.strip() or "manual"
     replacements = {
         "__SERVICE_NAME__": service_name.strip(),
@@ -127,8 +139,10 @@ def main() -> int:
     parser.add_argument("--tdx-client-secret-secret", default="tdx-client-secret")
     args = parser.parse_args()
 
+    template_path = safe_path(args.template)
+    output_path = safe_path(args.output)
     rendered = render_manifest(
-        args.template.read_text(encoding="utf-8"),
+        template_path.read_text(encoding="utf-8"),
         service_name=args.service_name,
         image=args.image,
         commit_sha=args.commit_sha,
@@ -140,8 +154,8 @@ def main() -> int:
         tdx_client_id_secret=args.tdx_client_id_secret,
         tdx_client_secret_secret=args.tdx_client_secret_secret,
     )
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(
         yaml.safe_dump(rendered, sort_keys=False, allow_unicode=True),
         encoding="utf-8",
     )

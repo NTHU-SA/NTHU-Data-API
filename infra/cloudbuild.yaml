@@ -94,7 +94,7 @@ steps:
       - $_TDX_ENABLED
       - --tdx-client-id-secret
       - $_TDX_CLIENT_ID_SECRET
-      - --tdx-client-secret
+      - --tdx-client-secret-secret
       - $_TDX_CLIENT_SECRET_SECRET
 
   - id: Deploy

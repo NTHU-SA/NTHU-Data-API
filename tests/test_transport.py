@@ -287,6 +287,26 @@ async def test_tdx_failed_feed_retries_without_caching_errors():
         await client.client.aclose()
 
 
+@pytest.mark.parametrize(
+    "malformed",
+    [
+        {"RouteName": "83"},
+        {"SubRoutes": ["not-an-object"]},
+        {"Stops": [{"StopName": {"Zh_tw": 83}}]},
+    ],
+)
+async def test_tdx_rejects_malformed_nested_payloads(malformed):
+    async def reply(request):
+        return httpx.Response(200, json=[malformed])
+
+    client = make_client(reply)
+    try:
+        with pytest.raises(UpstreamResponseException, match="Invalid TDX response payload"):
+            await client._get("malformed", "Bike/Station/City/Hsinchu")
+    finally:
+        await client.client.aclose()
+
+
 async def test_cancelling_one_caller_does_not_cancel_shared_inflight_request():
     started, release = asyncio.Event(), asyncio.Event()
     calls: list[str] = []
@@ -310,6 +330,33 @@ async def test_cancelling_one_caller_does_not_cancel_shared_inflight_request():
             release.set()
             assert await second == ([], [])
         assert len(calls) == 2
+    finally:
+        await client.client.aclose()
+
+
+async def test_reset_cancels_pending_fetches_without_repopulating_cache():
+    started = asyncio.Event()
+    calls = 0
+
+    async def reply(request):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            started.set()
+            await asyncio.Event().wait()
+        return httpx.Response(200, json=[])
+
+    client = make_client(reply)
+    try:
+        pending = asyncio.create_task(client._get("bike_stations", "Bike/Station/City/Hsinchu"))
+        await started.wait()
+        client.reset()
+        with pytest.raises(asyncio.CancelledError):
+            await pending
+        await asyncio.sleep(0)
+        assert client._pending == {}
+        assert await client._get("bike_stations", "Bike/Station/City/Hsinchu") == []
+        assert calls == 2
     finally:
         await client.client.aclose()
 
@@ -869,6 +916,7 @@ async def test_mcp_transport_tools_success_and_validation(tdx_env, mock_upstream
         (503, 502, "Upstream service unavailable"),
         ("invalid_json", 502, "Invalid response from upstream service"),
         ("invalid_shape", 502, "Invalid response from upstream service"),
+        ("invalid_nested_shape", 502, "Invalid response from upstream service"),
     ],
 )
 async def test_transport_live_errors_and_headers(
@@ -881,6 +929,8 @@ async def test_transport_live_errors_and_headers(
             return httpx.Response(200, content=b"not-json")
         if failure == "invalid_shape":
             return httpx.Response(200, json={"unexpected": "dict"})
+        if failure == "invalid_nested_shape":
+            return httpx.Response(200, json=[{"StationName": "not-an-object"}])
         if isinstance(failure, int):
             return httpx.Response(failure, text="Private upstream text")
         raise failure("Private upstream exception", request=request)

@@ -47,6 +47,6 @@ resource "google_cloud_run_v2_service_iam_member" "deployer" {
   project  = google_cloud_run_v2_service.api.project
   location = google_cloud_run_v2_service.api.location
   name     = google_cloud_run_v2_service.api.name
-  role     = "roles/run.developer"
+  role     = google_project_iam_custom_role.cloud_run_deployer.id
   member   = google_service_account.deployer.member
 }
