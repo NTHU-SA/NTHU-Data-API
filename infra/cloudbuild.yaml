@@ -5,14 +5,16 @@ options:
   logging: CLOUD_LOGGING_ONLY
 
 substitutions:
-  _TRIGGER_ID: 3bcfdd9c-47e5-4d67-948e-1aca334f5ef2
+  _TRIGGER_ID: ""
   _AR_HOSTNAME: asia-east1-docker.pkg.dev
   _AR_REPOSITORY: cloud-run-source-deploy
   _AR_PROJECT_ID: nthusa-data-api
+  _AR_IMAGE_REPO: nthu-data-api
   _PLATFORM: managed
   _SERVICE_NAME: nthu-data-api
-  REPO_NAME: nthu-data-api
   _DEPLOY_REGION: asia-east1
+  _ENVIRONMENT: prod
+  _LOG_LEVEL: error
   _RUNTIME_SA: ""
   _TDX_ENABLED: "false"
   _TDX_CLIENT_ID_SECRET: tdx-client-id
@@ -48,9 +50,9 @@ steps:
       - build
       - --no-cache
       - -t
-      - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/$REPO_NAME/${_SERVICE_NAME}:$COMMIT_SHA
+      - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/${_AR_IMAGE_REPO}/${_SERVICE_NAME}:$COMMIT_SHA
       - -t
-      - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/$REPO_NAME/${_SERVICE_NAME}:$TAG_NAME
+      - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/${_AR_IMAGE_REPO}/${_SERVICE_NAME}:$TAG_NAME
       - .
       - -f
       - Dockerfile
@@ -59,13 +61,13 @@ steps:
     name: gcr.io/cloud-builders/docker
     args:
       - push
-      - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/$REPO_NAME/${_SERVICE_NAME}:$COMMIT_SHA
+      - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/${_AR_IMAGE_REPO}/${_SERVICE_NAME}:$COMMIT_SHA
 
   - id: PushRelease
     name: gcr.io/cloud-builders/docker
     args:
       - push
-      - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/$REPO_NAME/${_SERVICE_NAME}:$TAG_NAME
+      - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/${_AR_IMAGE_REPO}/${_SERVICE_NAME}:$TAG_NAME
 
   - id: RenderCloudRun
     name: python:3.15-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
@@ -78,16 +80,22 @@ steps:
       - /workspace/cloudrun.rendered.yaml
       - --service-name
       - $_SERVICE_NAME
+      - --environment
+      - $_ENVIRONMENT
       - --image
-      - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/$REPO_NAME/${_SERVICE_NAME}:$COMMIT_SHA
+      - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/${_AR_IMAGE_REPO}/${_SERVICE_NAME}:$COMMIT_SHA
       - --commit-sha
       - $COMMIT_SHA
       - --build-id
       - $BUILD_ID
       - --trigger-id
       - $_TRIGGER_ID
+      - --trigger-name
+      - $TRIGGER_NAME
       - --release-tag
       - $TAG_NAME
+      - --log-level
+      - $_LOG_LEVEL
       - --runtime-sa
       - $_RUNTIME_SA
       - --tdx-enabled
@@ -109,10 +117,11 @@ steps:
       - --quiet
 
 images:
-  - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/$REPO_NAME/${_SERVICE_NAME}:$COMMIT_SHA
-  - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/$REPO_NAME/${_SERVICE_NAME}:$TAG_NAME
+  - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/${_AR_IMAGE_REPO}/${_SERVICE_NAME}:$COMMIT_SHA
+  - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/${_AR_IMAGE_REPO}/${_SERVICE_NAME}:$TAG_NAME
 
 tags:
   - gcp-cloud-build-deploy-cloud-run
   - gcp-cloud-build-deploy-cloud-run-managed
   - nthu-data-api
+  - prod

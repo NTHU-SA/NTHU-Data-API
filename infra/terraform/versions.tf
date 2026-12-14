@@ -11,6 +11,6 @@ terraform {
   # Optional remote state (create the bucket first, then uncomment and run terraform init -migrate-state):
   # backend "gcs" {
   #   bucket = "nthusa-data-api-tfstate"
-  #   prefix = "nthu-data-api/prod"
+  #   prefix = "nthu-data-api/infra"
   # }
 }

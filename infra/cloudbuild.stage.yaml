@@ -1,0 +1,129 @@
+# Configure the GCP trigger for pushes to main and infra/cloudbuild.stage.yaml.
+timeout: 1800s
+options:
+  substitutionOption: ALLOW_LOOSE
+  logging: CLOUD_LOGGING_ONLY
+
+substitutions:
+  _TRIGGER_ID: ""
+  _AR_HOSTNAME: asia-east1-docker.pkg.dev
+  _AR_REPOSITORY: cloud-run-source-deploy
+  _AR_PROJECT_ID: nthusa-data-api
+  _AR_IMAGE_REPO: nthu-data-api
+  _PLATFORM: managed
+  _SERVICE_NAME: nthu-data-api-stage
+  _DEPLOY_REGION: asia-east1
+  _ENVIRONMENT: stage
+  _EXPECTED_BRANCH: main
+  _LOG_LEVEL: info
+  _RUNTIME_SA: ""
+  _TDX_ENABLED: "false"
+  _TDX_CLIENT_ID_SECRET: tdx-client-id
+  _TDX_CLIENT_SECRET_SECRET: tdx-client-secret
+
+steps:
+  - id: validate-and-test
+    name: python:3.15-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
+    entrypoint: sh
+    env:
+      - UV_PROJECT_ENVIRONMENT=/workspace/.venv
+      - SOURCE_BRANCH=$BRANCH_NAME
+      - SOURCE_COMMIT=$COMMIT_SHA
+      - SOURCE_TAG=$TAG_NAME
+      - EXPECTED_BRANCH=$_EXPECTED_BRANCH
+    args:
+      - -eu
+      - -c
+      - |
+        : "$${SOURCE_BRANCH:?A source branch is required}"
+        : "$${SOURCE_COMMIT:?A source commit is required}"
+        if [ "$$SOURCE_BRANCH" != "$$EXPECTED_BRANCH" ]; then
+          echo "Expected branch $$EXPECTED_BRANCH, got $$SOURCE_BRANCH" >&2
+          exit 1
+        fi
+        if [ -n "$$SOURCE_TAG" ]; then
+          echo "Stage builds must not run from a tag: $$SOURCE_TAG" >&2
+          exit 1
+        fi
+        python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: \
+          'uv @ https://files.pythonhosted.org/packages/7a/b0/4cceeef80da0e8627bf3afb628930d5ea8e857f9c2aacbcda8598a5b82aa/uv-0.12.22-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl#sha256=680769ef701922dd93426b73476073411941f51ac46991a6e5c5a6efbf68a713'
+        uv sync --locked --all-groups
+        uv run --no-sync python -m data_api.checks.release
+        uv run --no-sync ruff check src tests main.py infra
+        uv run --no-sync ruff format --check src tests main.py infra
+        uv run --no-sync pytest -n auto tests --cov=src --cov=tests --cov-fail-under=85
+        uv run --no-sync python -m data_api.checks.openapi
+        uv run --no-sync python -m data_api.checks.mcp
+
+  - id: Build
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --no-cache
+      - -t
+      - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/${_AR_IMAGE_REPO}/${_SERVICE_NAME}:$COMMIT_SHA
+      - .
+      - -f
+      - Dockerfile
+
+  - id: Push
+    name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/${_AR_IMAGE_REPO}/${_SERVICE_NAME}:$COMMIT_SHA
+
+  - id: RenderCloudRun
+    name: python:3.15-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
+    entrypoint: /workspace/.venv/bin/python
+    args:
+      - infra/render_cloudrun.py
+      - --template
+      - infra/cloudrun.yaml
+      - --output
+      - /workspace/cloudrun.rendered.yaml
+      - --service-name
+      - $_SERVICE_NAME
+      - --environment
+      - $_ENVIRONMENT
+      - --image
+      - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/${_AR_IMAGE_REPO}/${_SERVICE_NAME}:$COMMIT_SHA
+      - --commit-sha
+      - $COMMIT_SHA
+      - --build-id
+      - $BUILD_ID
+      - --trigger-id
+      - $_TRIGGER_ID
+      - --trigger-name
+      - $TRIGGER_NAME
+      - --release-tag
+      - stage-$SHORT_SHA
+      - --log-level
+      - $_LOG_LEVEL
+      - --runtime-sa
+      - $_RUNTIME_SA
+      - --tdx-enabled
+      - $_TDX_ENABLED
+      - --tdx-client-id-secret
+      - $_TDX_CLIENT_ID_SECRET
+      - --tdx-client-secret-secret
+      - $_TDX_CLIENT_SECRET_SECRET
+
+  - id: Deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - services
+      - replace
+      - /workspace/cloudrun.rendered.yaml
+      - --region=$_DEPLOY_REGION
+      - --quiet
+
+images:
+  - ${_AR_HOSTNAME}/${_AR_PROJECT_ID}/${_AR_REPOSITORY}/${_AR_IMAGE_REPO}/${_SERVICE_NAME}:$COMMIT_SHA
+
+tags:
+  - gcp-cloud-build-deploy-cloud-run
+  - gcp-cloud-build-deploy-cloud-run-managed
+  - nthu-data-api-stage
+  - stage
