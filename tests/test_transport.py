@@ -17,13 +17,14 @@ from data_api.api.api import app, create_app
 from data_api.core import config
 from data_api.core.exceptions import (
     FeatureDisabledException,
+    UpstreamBusyException,
     UpstreamException,
     UpstreamResponseException,
 )
 from data_api.core.settings import settings
 from data_api.domain.transport.catalog import ALL_CITY_TDX_STOP_NAMES, CITY_SITE, CITY_STOPS, TZ
 from data_api.domain.transport.services import TransportService, transport_service
-from data_api.domain.transport.tdx import TdxClient
+from data_api.domain.transport.tdx import Feed, TdxClient
 from data_api.mcp.server import mcp
 from data_api.mcp.tools.transport import _get_public_transit, _get_youbike_status
 from data_api.models.transport import (
@@ -46,9 +47,8 @@ def tdx_env(monkeypatch):
     monkeypatch.setattr(settings, "tdx_client_secret", SecretStr("test-client-secret"))
     monkeypatch.setattr(settings, "tdx_cache_ttl", 60)
     transport_service.reset()
-    transport_service.tdx._clock = timer
-    transport_service.tdx._request_interval = 0
-    transport_service._now = lambda: BASE_NOW
+    monkeypatch.setattr(transport_service.tdx, "_clock", timer)
+    monkeypatch.setattr(transport_service, "_now", lambda: BASE_NOW)
     yield timer
     transport_service.reset()
 
@@ -67,7 +67,6 @@ def make_client(reply, *, clock=None, cache_ttl: float = 60.0) -> TdxClient:
         client_secret="csecret",
         cache_ttl=cache_ttl,
         clock=clock_fn,
-        request_interval=0,
     )
 
 
@@ -206,13 +205,12 @@ async def test_tdx_token_cache_eviction_on_401_and_invalid_token_payload():
             client_id="cid",
             client_secret="csecret",
             clock=clock,
-            request_interval=0,
         )
         with pytest.raises(UpstreamException):
-            await client._get("probe", "Bike/Station/City/Hsinchu")
+            await client._get(Feed.BIKE_STATIONS)
         assert token_calls == 1
         # 401 cleared tok-1, so next request fetches tok-2
-        rows = await client._get("probe", "Bike/Station/City/Hsinchu")
+        rows = await client._get(Feed.BIKE_STATIONS)
         assert rows == []
         assert token_calls == 2
         # Token valid until 120 - 30 = 90s; at 89s it reuses tok-2
@@ -238,7 +236,7 @@ async def test_tdx_token_invalid_payload_and_missing_direct_credentials():
             await no_creds._token(http)
 
 
-async def test_tdx_cache_expires_at_60s_including_empty_lists_and_lru_bounds():
+async def test_empty_bulk_feeds_are_shared_and_only_live_data_expires_after_a_minute():
     clock = Mock(return_value=0.0)
     calls = Counter()
 
@@ -247,82 +245,97 @@ async def test_tdx_cache_expires_at_60s_including_empty_lists_and_lru_bounds():
         return httpx.Response(200, json=[])
 
     client = make_client(reply, clock=clock)
-    try:
+    async with client.client:
 
-        async def query_all():
+        async def query():
             return await asyncio.gather(
-                client.get_youbike_feeds(),
                 client.get_city_bus_rows(("北校門",)),
-                client.get_coach_rows("2011"),
+                client.get_coach_rows_batch(("2011",)),
             )
 
-        await asyncio.gather(query_all(), query_all(), query_all())
-        assert len(calls) == 7
+        await asyncio.gather(query(), query(), query())
+        assert len(calls) == 5
         assert set(calls.values()) == {1}
 
         clock.return_value = 59.99
-        await query_all()
+        await client.get_city_bus_rows(("清華大學",))
+        await client.get_coach_rows("1822")
         assert set(calls.values()) == {1}
 
         clock.return_value = 60.0
-        await query_all()
-        assert set(calls.values()) == {2}
-    finally:
-        await client.client.aclose()
+        await query()
+        assert calls.total() == 7
+        for path, count in calls.items():
+            assert count == (2 if "EstimatedTimeOfArrival" in path else 1)
+
+        clock.return_value = 3600.0
+        await query()
+        assert calls.total() == 12
 
 
-async def test_tdx_feed_groups_serialize_requests_to_avoid_rate_limits():
-    active = 0
-    max_active = 0
+async def test_quota_is_rolling_and_does_not_queue_or_charge_hits(monkeypatch):
+    clock = Mock(return_value=0.0)
+    calls = []
 
     async def reply(request):
-        nonlocal active, max_active
-        active += 1
-        max_active = max(max_active, active)
-        await asyncio.sleep(0)
-        active -= 1
-        if request.url.path.endswith("/token"):
-            return httpx.Response(200, json={"access_token": "tok", "expires_in": 300})
+        calls.append(request.url.path)
+        return httpx.Response(200, json=[])
+
+    client = make_client(reply, clock=clock)
+    async with client.client:
+        monkeypatch.setattr(asyncio, "sleep", AsyncMock(side_effect=AssertionError("queued")))
+        await client._get(Feed.CITY_ETA)
+        clock.return_value = 10.0
+        await client._get(Feed.CITY_ROUTES)
+        await client.get_coach_rows_batch(("2011",))
+        assert len(calls) == 5
+        clock.return_value = 59.99
+        with pytest.raises(UpstreamBusyException):
+            await client.get_youbike_feeds()
+        assert await client.get_city_bus_rows(("北校門",)) == []
+        assert len(calls) == 5
+
+        # Only the first slot has reopened. Keep the directory for the next attempt.
+        clock.return_value = 60.0
+        with pytest.raises(UpstreamBusyException):
+            await client.get_youbike_feeds()
+        assert len(calls) == 6
+        assert "/Bike/Station/" in calls[-1]
+        clock.return_value = 70.0
+        assert await client.get_youbike_feeds() == ([], [])
+        assert len(calls) == 7
+        assert "/Bike/Availability/" in calls[-1]
+
+
+async def test_concurrent_misses_cannot_overspend_and_inflight_hits_still_join():
+    release = asyncio.Event()
+    full = asyncio.Event()
+    calls = []
+
+    async def reply(request):
+        calls.append(request.url.path)
+        if len(calls) == 5:
+            full.set()
+        await release.wait()
         return httpx.Response(200, json=[])
 
     client = make_client(reply)
-    try:
-        await client.get_youbike_feeds()
-        await client.get_city_bus_rows(("北校門",))
-        await client.get_coach_rows("2011")
-        assert max_active == 1
-    finally:
-        await client.client.aclose()
+    async with client.client, asyncio.timeout(3):
+        tasks = [asyncio.create_task(client._get(feed)) for feed in Feed]
+        await full.wait()
+        duplicate = asyncio.create_task(client._get(Feed.CITY_ETA))
+        await asyncio.sleep(0)
+        assert not duplicate.done()
+        release.set()
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        assert results.count([]) == 5
+        assert sum(isinstance(result, UpstreamBusyException) for result in results) == 2
+        assert await duplicate == []
+        assert len(calls) == 5
 
 
-async def test_tdx_data_requests_are_paced(monkeypatch):
-    now = 0.0
-    delays: list[float] = []
-
-    async def sleep(delay):
-        nonlocal now
-        delays.append(delay)
-        now += delay
-
-    async def reply(request):
-        return httpx.Response(200, json=[])
-
-    monkeypatch.setattr(asyncio, "sleep", sleep)
-    async with httpx.AsyncClient(transport=httpx.MockTransport(reply)) as http:
-        client = TdxClient(
-            client=http,
-            client_id="cid",
-            client_secret="secret",
-            clock=lambda: now,
-            request_interval=1,
-        )
-        client._token = AsyncMock(return_value="tok")
-        await client.get_youbike_feeds()
-
-    assert delays == [1]
-
-
-async def test_tdx_failed_feed_retries_without_caching_errors():
+@pytest.mark.parametrize(("headers", "delay"), [({}, 60), ({"Retry-After": "7"}, 7)])
+async def test_tdx_429_blocks_new_fetches_but_preserves_cached_feeds(headers, delay):
     clock = Mock(return_value=0.0)
     calls = Counter()
 
@@ -330,24 +343,103 @@ async def test_tdx_failed_feed_retries_without_caching_errors():
         feed = request.url.path.split("/")[-3]
         calls[feed] += 1
         if feed == "Availability" and calls[feed] == 1:
-            return httpx.Response(429, json=[])
+            return httpx.Response(429, headers=headers)
         return httpx.Response(200, json=[{"StationUID": "1"}])
 
     client = make_client(reply, clock=clock)
-    try:
-        with pytest.raises(UpstreamException):
+    async with client.client:
+        with pytest.raises(UpstreamBusyException):
             await client.get_youbike_feeds()
+        clock.return_value = delay - 0.01
+        assert await client._get(Feed.BIKE_STATIONS) == [{"StationUID": "1"}]
+        with pytest.raises(UpstreamBusyException):
+            await client.get_city_bus_rows(("北校門",))
+        assert calls == {"Station": 1, "Availability": 1}
+        clock.return_value = delay
         stations, counts = await client.get_youbike_feeds()
         assert stations == counts == [{"StationUID": "1"}]
         assert calls == {"Station": 1, "Availability": 2}
-    finally:
-        await client.client.aclose()
+
+
+def test_transport_openapi_keeps_deployment_settings_private():
+    schema = app.openapi()
+    for path in ("/transport/city-buses", "/transport/coaches", "/transport/youbike"):
+        operation = schema["paths"][path]["get"]
+        assert "TDX_" not in json.dumps(operation)
+        assert "忙碌" in operation["responses"]["503"]["description"]
+
+
+async def test_transport_quota_is_shared_by_rest_and_mcp(tdx_env, mock_upstream):
+    calls = []
+
+    def handler(request):
+        if request.method == "POST":
+            return httpx.Response(200, json={"access_token": "tok", "expires_in": 300})
+        calls.append(request.url)
+        return httpx.Response(200, json=[])
+
+    mock_upstream(handler)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as rest:
+        first = await rest.get("/transport/coaches?route=2011")
+        assert first.status_code == 200
+        assert len(calls) == 3
+        for url in calls:
+            assert all(f"'{route.value}'" in url.params["$filter"] for route in CoachRoute)
+        await _get_public_transit(mode="city_bus", stop=CityBusStop.north)
+        assert len(calls) == 5
+        busy = await rest.get("/transport/youbike")
+        assert busy.status_code == 503
+        assert busy.json() == {"detail": "伺服器忙碌中，請稍後再試"}
+        assert "X-TDX-Fetched-At" not in busy.headers
+        with pytest.raises(ToolError, match="伺服器忙碌中"):
+            await _get_youbike_status()
+        hit = await rest.get("/transport/coaches?route=1822")
+        assert hit.status_code == 200
+        assert hit.headers["X-TDX-Fetched-At"] == first.headers["X-TDX-Fetched-At"]
+        assert len(calls) == 5
+        tdx_env.return_value = 60.0
+        assert (await rest.get("/transport/youbike")).status_code == 200
+        assert len(calls) == 7
+
+        # Once all directories are warm, only the three live feeds need refreshing.
+        tdx_env.return_value = 120.0
+        await _get_public_transit(mode="city_bus")
+        await _get_public_transit(mode="coach")
+        await _get_youbike_status()
+        assert [url.path.rsplit("/v2/", 1)[-1] for url in calls[7:]] == [
+            "Bus/EstimatedTimeOfArrival/City/Hsinchu",
+            "Bus/EstimatedTimeOfArrival/InterCity",
+            "Bike/Availability/City/Hsinchu",
+        ]
+
+
+async def test_failed_gets_consume_quota_without_caching_the_error():
+    calls = 0
+
+    async def reply(request):
+        nonlocal calls
+        calls += 1
+        return httpx.Response(503)
+
+    client = make_client(reply)
+    async with client.client:
+        for _ in range(5):
+            with pytest.raises(UpstreamException) as error:
+                await client.get_youbike_feeds()
+            assert error.value.status_code == 502
+        with pytest.raises(UpstreamBusyException):
+            await client.get_youbike_feeds()
+        assert calls == 5
 
 
 @pytest.mark.parametrize(
     "malformed",
     [
         {"RouteName": "83"},
+        {"SubRouteUID": []},
+        {"StopStatus": {}},
         {"SubRoutes": ["not-an-object"]},
         {"Stops": [{"StopName": {"Zh_tw": 83}}]},
     ],
@@ -359,7 +451,7 @@ async def test_tdx_rejects_malformed_nested_payloads(malformed):
     client = make_client(reply)
     try:
         with pytest.raises(UpstreamResponseException, match="Invalid TDX response payload"):
-            await client._get("malformed", "Bike/Station/City/Hsinchu")
+            await client._get(Feed.BIKE_STATIONS)
     finally:
         await client.client.aclose()
 
@@ -405,14 +497,14 @@ async def test_reset_cancels_pending_fetches_without_repopulating_cache():
 
     client = make_client(reply)
     try:
-        pending = asyncio.create_task(client._get("bike_stations", "Bike/Station/City/Hsinchu"))
+        pending = asyncio.create_task(client._get(Feed.BIKE_STATIONS))
         await started.wait()
         client.reset()
         with pytest.raises(asyncio.CancelledError):
             await pending
         await asyncio.sleep(0)
         assert client._pending == {}
-        assert await client._get("bike_stations", "Bike/Station/City/Hsinchu") == []
+        assert await client._get(Feed.BIKE_STATIONS) == []
         assert calls == 2
     finally:
         await client.client.aclose()
@@ -822,6 +914,7 @@ async def test_coach_mainline_filtering_stop_order_whitespace_and_routes(tdx_env
         alt = await rest.get("/transport/coaches?route=1822")
         assert alt.status_code == 200
         assert alt.json() == []
+        assert len(feed_paths) == 3
 
         # Unsupported route returns 422
         assert (await rest.get("/transport/coaches?route=9999")).status_code == 422
@@ -960,6 +1053,7 @@ async def test_mcp_transport_tools_success_and_validation(tdx_env, mock_upstream
     coach_res = await _get_public_transit(mode="coach", route="1250")
     assert coach_res == []
 
+    tdx_env.return_value = 60.0
     bike_res = await _get_youbike_status(station=YouBikeStation.chituqi)
     assert bike_res[0]["available_rent_bikes"] == 3
 
@@ -985,6 +1079,7 @@ async def test_mcp_transport_tools_success_and_validation(tdx_env, mock_upstream
     [
         (httpx.ReadTimeout, 504, "Upstream request timed out"),
         (httpx.ConnectError, 502, "Upstream service unavailable"),
+        (429, 503, "伺服器忙碌中，請稍後再試"),
         (503, 502, "Upstream service unavailable"),
         ("invalid_json", 502, "Invalid response from upstream service"),
         ("invalid_shape", 502, "Invalid response from upstream service"),
@@ -1059,8 +1154,6 @@ async def test_two_runtimes_do_not_share_tdx_cache(monkeypatch, mock_upstream):
     mock_upstream(handler)
     first = Runtime.create()
     second = Runtime.create()
-    first.transport.tdx._request_interval = 0
-    second.transport.tdx._request_interval = 0
     assert first.transport is not second.transport
     assert first.transport.tdx is not second.transport.tdx
 
@@ -1072,19 +1165,7 @@ async def test_two_runtimes_do_not_share_tdx_cache(monkeypatch, mock_upstream):
     assert calls == 4
 
 
-async def test_direction_validation_and_cache_maxsize_eviction(tdx_env):
-    from data_api.domain.transport.tdx import _MonotonicTTLCache
-
-    now = 0.0
-    cache = _MonotonicTTLCache(maxsize=2, ttl_fn=lambda: 60.0, clock=lambda: now)
-    cache.set("a", 1)
-    cache.set("b", 2)
-    assert cache.get("a") == 1  # refreshes LRU order
-    cache.set("c", 3)  # evicts "b"
-    assert cache.get("b") is None
-    assert cache.get("a") == 1
-    assert cache.get("c") == 3
-
+async def test_direction_validation(tdx_env):
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"
     ) as rest:

@@ -43,8 +43,8 @@ async def get_city_bus_arrivals(
 ):
     """
     取得清華大學周邊新竹市公車即時到站資訊。
-    - 資料來源：交通部 [TDX 運輸資料流通服務平臺](https://tdx.transportdata.tw)（依查詢參數快取 60 秒）。
-    - 需設定環境變數 `TDX_ENABLED=true` 並提供 TDX 憑證；停用或未設定時回傳 HTTP 503。
+    - 資料來源：交通部 [TDX 運輸資料流通服務平臺](https://tdx.transportdata.tw)。
+    - 不同篩選條件共用即時資料，可從回應標頭 `X-TDX-Fetched-At` 查看擷取時間。
     """
     with service_errors():
         service = get_runtime().transport
@@ -78,8 +78,8 @@ async def get_coach_arrivals(
 ):
     """
     取得行經清華大學的國道客運主線即時動態（支援 2011、1822、9003、1728、1250）。
-    - 資料來源：交通部 [TDX 運輸資料流通服務平臺](https://tdx.transportdata.tw)（依查詢參數快取 60 秒）。
-    - 需設定環境變數 `TDX_ENABLED=true` 並提供 TDX 憑證；停用或未設定時回傳 HTTP 503。
+    - 資料來源：交通部 [TDX 運輸資料流通服務平臺](https://tdx.transportdata.tw)。
+    - 不同篩選條件共用即時資料，可從回應標頭 `X-TDX-Fetched-At` 查看擷取時間。
     """
     with service_errors():
         service = get_runtime().transport
@@ -107,8 +107,8 @@ async def get_youbike_stations(
 ):
     """
     取得清華大學校內及鄰近站點 YouBike 2.0 / 2.0E 即時車位資訊。
-    - 資料來源：交通部 [TDX 運輸資料流通服務平臺](https://tdx.transportdata.tw)（依查詢參數快取 60 秒）。
-    - 需設定環境變數 `TDX_ENABLED=true` 並提供 TDX 憑證；停用或未設定時回傳 HTTP 503。
+    - 資料來源：交通部 [TDX 運輸資料流通服務平臺](https://tdx.transportdata.tw)。
+    - 不同篩選條件共用即時資料，可從回應標頭 `X-TDX-Fetched-At` 查看擷取時間。
     """
     with service_errors():
         service = get_runtime().transport

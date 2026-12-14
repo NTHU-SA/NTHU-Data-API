@@ -540,10 +540,8 @@ malformed values are rejected during argument validation, even for `day=current`
 Live off-campus transit and YouBike endpoints retrieve data from Taiwan MOTC
 **TDX** (`https://tdx.transportdata.tw`). Responses are direct arrays: query
 parameters only filter the array, and omitted parameters return all curated
-results. This feature is gated by `TDX_ENABLED` (default `false`) and requires
-`TDX_CLIENT_ID` and `TDX_CLIENT_SECRET`; when disabled or unconfigured,
-`/transport/*` returns HTTP **503** and the MCP tools return a tool error without
-affecting any other endpoints or `/ping`.
+results. When transport is unavailable, `/transport/*` returns HTTP **503** and
+the MCP tools return a tool error. Other endpoints and `/ping` are unaffected.
 
 | Endpoint | Purpose | Query parameters |
 | --- | --- | --- |
@@ -559,12 +557,24 @@ coach `route` returns all five supported routes.
 
 ### TDX caching and freshness
 
-Each process caches raw upstream GET responses for **60 seconds** (`TDX_CACHE_TTL`,
-maximum 128 entries) keyed by endpoint path and query parameters. Concurrent
-identical requests share one upstream fetch. City-bus requests fetch all curated
-stops in one ETA query, then apply `stop` and `route` filters locally. Distinct
-TDX feed requests are serialized and paced to avoid upstream rate limits; a failed
-request is not retried automatically. Successful responses include
+REST and MCP share the same feeds within each app instance. A single-stop query
+fetches the same data as an unfiltered query. City buses cover all curated stops,
+coaches cover all five routes, and YouBike covers Hsinchu City. Filters apply
+locally. Concurrent queries for the same feed share one fetch.
+
+Arrival estimates and bike availability are cached for **60 seconds** by default.
+Route directories, stop order and bike station definitions are cached for **one
+hour**. A cold start can require seven TDX data requests across all three modes.
+Once those directories are cached, refreshing all three modes takes three requests.
+
+Each instance allows five TDX data requests per rolling minute. Cached results
+remain available when the quota is exhausted. If a required feed is missing and
+the quota is exhausted or TDX responds with 429, REST immediately returns
+**503** with `{"detail":"伺服器忙碌中，請稍後再試"}`. MCP reports the same message
+as a tool error. Requests do not queue or retry automatically. City arrivals can
+still be returned without optional route details.
+
+Successful responses include
 `X-TDX-Fetched-At`, the UTC time of the active live-feed fetch; cache hits retain
 the original header value. Countdown estimates
 (`estimate_seconds`, `estimate_minutes`) and 5-minute freshness checks (`is_fresh`)
@@ -721,7 +731,7 @@ are not published datasets and retain their on-demand behavior and separate
 HTTP clients. They are not covered by snapshot freshness or last-known-good
 guarantees. Their REST endpoints return **502** for upstream connection/HTTP
 failures or invalid JSON/HTML/data, **504** for upstream timeouts, and **503**
-when an optional integration such as TDX is disabled or unconfigured. Unexpected
+when TDX is unavailable or its request quota is exhausted. Unexpected
 internal errors return **500**. Error bodies retain a `detail` field with fixed,
 safe messages; upstream URLs and exception details stay in server logs. These
 responses and their JSON schema are documented in OpenAPI. MCP live tools report

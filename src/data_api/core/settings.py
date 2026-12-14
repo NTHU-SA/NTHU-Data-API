@@ -59,7 +59,7 @@ class Settings(BaseSettings):
     tdx_cache_ttl: int = Field(
         default=60,
         gt=0,
-        description="TDX raw response cache TTL in seconds",
+        description="TDX live arrival and availability cache TTL in seconds",
     )
 
 
