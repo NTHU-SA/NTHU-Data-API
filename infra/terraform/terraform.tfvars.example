@@ -16,9 +16,19 @@ tdx_client_secret_secret_id  = "tdx-client-secret"
 
 allow_unauthenticated = true
 deletion_protection   = true
+log_level             = "error"
 
-# Set true after connecting NTHU-SA/NTHU-Data-API in Cloud Build -> Repositories,
-# or import the existing trigger before setting true.
-manage_cloudbuild_trigger = false
+# Stage Cloud Run service tracking main
+enable_stage                = true
+stage_service_name          = "nthu-data-api-stage"
+stage_branch                = "main"
+stage_tdx_enabled           = false
+stage_log_level             = "info"
+stage_allow_unauthenticated = true
+stage_deletion_protection   = false
+
+# Requires connecting NTHU-SA/NTHU-Data-API in Cloud Build -> Repositories first,
+# or importing the existing production trigger before terraform apply.
+manage_cloudbuild_trigger = true
 github_owner              = "NTHU-SA"
 github_repo               = "NTHU-Data-API"

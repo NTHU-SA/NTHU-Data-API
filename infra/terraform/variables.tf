@@ -70,10 +70,79 @@ variable "deletion_protection" {
   default     = true
 }
 
+variable "log_level" {
+  type        = string
+  description = "Application log level for the production Cloud Run service."
+  default     = "error"
+
+  validation {
+    condition     = contains(["critical", "error", "warning", "info", "debug", "trace"], var.log_level)
+    error_message = "log_level must be one of critical, error, warning, info, debug, or trace."
+  }
+}
+
+variable "release_tag_regex" {
+  type        = string
+  description = "RE2 regular expression matching release Git tags that trigger production builds."
+  default     = "^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+}
+
+variable "enable_stage" {
+  type        = bool
+  description = "Whether to provision the stage Cloud Run service and main-branch Cloud Build trigger."
+  default     = true
+}
+
+variable "stage_service_name" {
+  type        = string
+  description = "Cloud Run service name for the stage environment."
+  default     = "nthu-data-api-stage"
+}
+
+variable "stage_branch" {
+  type        = string
+  description = "Git branch tracked by the stage Cloud Build trigger."
+  default     = "main"
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9._/-]+$", var.stage_branch))
+    error_message = "stage_branch must contain only letters, digits, dots, underscores, slashes, or hyphens."
+  }
+}
+
+variable "stage_tdx_enabled" {
+  type        = bool
+  description = "Whether the stage Cloud Build trigger enables TDX off-campus transport."
+  default     = false
+}
+
+variable "stage_log_level" {
+  type        = string
+  description = "Application log level for the stage Cloud Run service."
+  default     = "info"
+
+  validation {
+    condition     = contains(["critical", "error", "warning", "info", "debug", "trace"], var.stage_log_level)
+    error_message = "stage_log_level must be one of critical, error, warning, info, debug, or trace."
+  }
+}
+
+variable "stage_allow_unauthenticated" {
+  type        = bool
+  description = "Whether to grant roles/run.invoker to allUsers for the stage Cloud Run service."
+  default     = true
+}
+
+variable "stage_deletion_protection" {
+  type        = bool
+  description = "Whether Terraform enables Cloud Run deletion protection on the stage service."
+  default     = false
+}
+
 variable "manage_cloudbuild_trigger" {
   type        = bool
-  description = "Set true once the GitHub Cloud Build app connection exists in the GCP project."
-  default     = false
+  description = "Whether Terraform manages the production tag trigger and stage branch trigger (requires the GitHub Cloud Build app connection in the GCP project)."
+  default     = true
 }
 
 variable "cloudbuild_trigger_location" {

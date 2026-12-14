@@ -6,10 +6,11 @@ For local setup, tests and external data checks, see the
 [development guide](development.md). For consumer-facing changes, see the
 [3.0 migration guide](migration-3.0.md).
 
-The API maintains one live version. GitHub Actions checks pull requests and main.
+Production serves released `vX.Y.Z` tags while `stage` tracks `main`. GitHub Actions checks pull requests and main.
 [`infra/cloudbuild.yaml`](../infra/cloudbuild.yaml) validates release tags, builds and publishes container images,
-then renders [`infra/cloudrun.yaml`](../infra/cloudrun.yaml) to replace the Cloud Run service configuration using the supplied GCP setup.
-Trigger filters are managed in GCP (see also [infra guide](../infra/README.md)). Preparing a version, merging a PR, publishing
+then renders [`infra/cloudrun.yaml`](../infra/cloudrun.yaml) to replace the production Cloud Run service (`nthu-data-api`),
+while [`infra/cloudbuild.stage.yaml`](../infra/cloudbuild.stage.yaml) builds and deploys `main` commits to `nthu-data-api-stage`.
+Both Cloud Run services and Cloud Build triggers are managed by [`infra/terraform/`](../infra/terraform/) (see also [infra guide](../infra/README.md)). Preparing a version, merging a PR, publishing
 an image, creating a GitHub Release, and deploying are separate operations.
 
 ## Contents
@@ -111,31 +112,31 @@ excluded from generated notes.
 Use the existing repository connection; first-generation GitHub connections do
 not need to be recreated just to switch from branch to tag events.
 
-| Setting | Required value |
-| --- | --- |
-| Event | **Push new tag**, not branch push or GitHub Release |
-| Tag RE2 expression | Stable `vX.Y.Z` only; copy the expression below |
-| Invert expression | Disabled |
-| Build configuration | `infra/cloudbuild.yaml` at the tagged commit, not an inline configuration |
-| Artifact Registry | Defaults to `asia-east1-docker.pkg.dev/nthusa-data-api/cloud-run-source-deploy/nthu-data-api/nthu-data-api` |
-| Cloud Run | Defaults to `nthu-data-api` in `asia-east1` (provisioned by [`infra/terraform/`](../infra/terraform/)) |
+| Setting | Production value | Stage value |
+| --- | --- | --- |
+| Event | **Push new tag**, not branch push or GitHub Release | **Push to a branch** |
+| Ref RE2 expression | Stable `vX.Y.Z` only; copy the expression below | `^main$` |
+| Invert expression | Disabled | Disabled |
+| Build configuration | `infra/cloudbuild.yaml` at the tagged commit, not an inline configuration | `infra/cloudbuild.stage.yaml` at the `main` commit |
+| Artifact Registry | Defaults to `asia-east1-docker.pkg.dev/nthusa-data-api/cloud-run-source-deploy/nthu-data-api/nthu-data-api` | Defaults to `asia-east1-docker.pkg.dev/nthusa-data-api/cloud-run-source-deploy/nthu-data-api/nthu-data-api-stage` |
+| Cloud Run | Defaults to `nthu-data-api` in `asia-east1` (provisioned by [`infra/terraform/`](../infra/terraform/)) | Defaults to `nthu-data-api-stage` in `asia-east1` (provisioned by [`infra/terraform/`](../infra/terraform/)) |
 
 ```text
 ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$
 ```
 
-No matching tags is expected until a release tag is pushed. Adding this YAML
-does not change an existing trigger's event filters or disable old integrations.
-Disable old branch-based deployment triggers before merging release changes.
-Verify that ordinary main/PR events do not deploy.
+No matching tags is expected until a release tag is pushed. Adding or updating these YAML files
+does not change an existing manually-created trigger's event filters or disable old integrations
+until `terraform apply` reconciles [`infra/terraform/cloudbuild.tf`](../infra/terraform/cloudbuild.tf).
+Disable or import old branch-based production deployment triggers before applying Terraform or merging release changes.
+Verify that ordinary PR events do not deploy.
 
-The YAML preserves the provided `_AR_*`, `_SERVICE_NAME`, `_DEPLOY_REGION`,
-`_PLATFORM`, `REPO_NAME` and `_TRIGGER_ID` substitutions, and adds optional
-`_RUNTIME_SA`, `_TDX_ENABLED` (`"false"` by default), `_TDX_CLIENT_ID_SECRET`
-and `_TDX_CLIENT_SECRET_SECRET` overrides. Keep the existing build identity (or
-provision the dedicated accounts via [`infra/terraform/`](../infra/terraform/))
-and verify any trigger-level overrides. If creating a new trigger instead
-of editing the existing one, update `_TRIGGER_ID` to match.
+Both YAML configs use `_AR_*` (including lowercase `_AR_IMAGE_REPO`), `_SERVICE_NAME`,
+`_DEPLOY_REGION`, `_PLATFORM`, `_ENVIRONMENT`, `_LOG_LEVEL`, `_RUNTIME_SA`,
+`_TDX_ENABLED` (`"false"` by default), `_TDX_CLIENT_ID_SECRET`, `_TDX_CLIENT_SECRET_SECRET`,
+and optional `_TRIGGER_ID` (falling back to Cloud Build's built-in `$TRIGGER_NAME`). Keep the
+dedicated build and runtime accounts provisioned via [`infra/terraform/`](../infra/terraform/)
+and verify any trigger-level overrides.
 
 The build identity needs source access, Artifact Registry Writer on the target
 repository, permission to write Cloud Logging entries, permission to update the

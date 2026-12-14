@@ -3,6 +3,11 @@ output "service_url" {
   value       = google_cloud_run_v2_service.api.uri
 }
 
+output "stage_service_url" {
+  description = "Public URL of the stage Cloud Run service when enable_stage is true."
+  value       = try(google_cloud_run_v2_service.stage[0].uri, null)
+}
+
 output "runtime_service_account_email" {
   description = "Email of the Cloud Run runtime service account."
   value       = google_service_account.runtime.email
@@ -26,4 +31,9 @@ output "artifact_registry_repository" {
 output "cloudbuild_trigger_id" {
   description = "Cloud Build release trigger ID when manage_cloudbuild_trigger is true."
   value       = try(google_cloudbuild_trigger.release[0].trigger_id, null)
+}
+
+output "stage_cloudbuild_trigger_id" {
+  description = "Cloud Build stage trigger ID when manage_cloudbuild_trigger and enable_stage are true."
+  value       = try(google_cloudbuild_trigger.stage[0].trigger_id, null)
 }

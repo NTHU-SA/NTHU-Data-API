@@ -6,6 +6,7 @@ metadata:
     run.googleapis.com/ingress: all
   labels:
     managed-by: gcp-cloud-build-deploy-cloud-run
+    environment: __ENVIRONMENT__
     commit-sha: __COMMIT_SHA__
     gcb-build-id: __BUILD_ID__
     gcb-trigger-id: __TRIGGER_ID__
@@ -20,6 +21,7 @@ spec:
         run.googleapis.com/cpu-throttling: "true"
       labels:
         managed-by: gcp-cloud-build-deploy-cloud-run
+        environment: __ENVIRONMENT__
         commit-sha: __COMMIT_SHA__
         gcb-build-id: __BUILD_ID__
         gcb-trigger-id: __TRIGGER_ID__
@@ -55,7 +57,7 @@ spec:
             - name: DEV_MODE
               value: "false"
             - name: LOG_LEVEL
-              value: error
+              value: __LOG_LEVEL__
             - name: WORKERS
               value: "2"
             - name: NTHU_DATA_URL
