@@ -114,8 +114,9 @@ and behavior that is not obvious from OpenAPI alone. Read and update
 - `pyproject.toml` is the version source; use installed distribution metadata in
   Python and keep the local project's `uv.lock` version synchronized. Release
   builds validate an exact stable `vX.Y.Z` tag and must not rewrite source versions.
-  `cloudbuild.yaml` validates, builds, publishes and updates the existing Cloud Run
-  service; trigger filters are managed in GCP. Do not reintroduce custom deployment
+  `infra/cloudbuild.yaml` validates, builds, publishes and deploys the declarative
+  Cloud Run service (`infra/cloudrun.yaml`); trigger filters are managed in GCP
+  (with IaC under `infra/terraform/`). Do not reintroduce custom deployment
   orchestration or GCS locks. See [releasing](../docs/releasing.md).
 - Preserve REST/MCP search differences: MCP course search uses case-sensitive
   literal substrings; REST course GET text filters use regex; the POST DSL defaults to exact

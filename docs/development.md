@@ -27,6 +27,10 @@ Settings load environment variables and `.env`. Start from [`.env.template`](../
 | `NTHU_DATA_URL` | `https://data.nthusa.tw` | Published dataset source |
 | `FILE_DETAILS_CACHE_EXPIRY` | `300` | Dataset freshness-check TTL in seconds; must be positive |
 | `DATA_HTTP_TIMEOUT` | `15` | Dataset HTTP timeout in seconds; must be positive |
+| `TDX_ENABLED` | `false` | Enable TDX off-campus transport endpoints and MCP tools |
+| `TDX_CLIENT_ID` | *(unset)* | TDX OAuth2 client ID (required only when `TDX_ENABLED=true`) |
+| `TDX_CLIENT_SECRET` | *(unset)* | TDX OAuth2 client secret (required only when `TDX_ENABLED=true`) |
+| `TDX_CACHE_TTL` | `60` | TDX raw response cache TTL in seconds; must be positive |
 
 Without an override, `DEV_MODE` defaults to `False`. Additional server and CORS
 settings are defined in [`settings.py`](../src/data_api/core/settings.py).

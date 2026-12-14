@@ -223,6 +223,113 @@
       "type": "object"
     }
   },
+  "get_public_transit": {
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "coach_stop": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "mode": {
+          "default": "city_bus",
+          "enum": [
+            "city_bus",
+            "coach"
+          ],
+          "type": "string"
+        },
+        "route": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "stop": {
+          "anyOf": [
+            {
+              "enum": [
+                "north",
+                "general2",
+                "humanities",
+                "tsmc",
+                "nthu",
+                "nanda",
+                "station"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "type": "object"
+    },
+    "output": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
+  "get_youbike_status": {
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "station": {
+          "anyOf": [
+            {
+              "enum": [
+                "north",
+                "snackbar",
+                "delta",
+                "nanda",
+                "night_market",
+                "chituqi",
+                "xiangong"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "type": "object"
+    },
+    "output": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
   "search_courses": {
     "input": {
       "additionalProperties": false,

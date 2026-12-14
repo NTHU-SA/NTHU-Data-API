@@ -36,6 +36,7 @@ including semester-specific course queries.
 | 電子報<br>Newsletters | `GET /newsletters`, `GET /newsletters/sources` |
 | 校園地點<br>Locations | `GET /locations` |
 | 校園公車<br>Campus buses | `GET /buses/routes`, `GET /buses/stops`, `GET /buses/schedule` |
+| 校外即時交通（TDX）<br>Off-campus transport (TDX) | `GET /transport/city-buses`, `GET /transport/coaches`, `GET /transport/youbike` |
 | 餐飲<br>Dining | `GET /dining` |
 | 校園與圖書館行事曆<br>Campus and library calendars | `GET /calendars`, `GET /calendars/{calendar_id}/events` |
 | 圖書館服務<br>Library services | `GET /libraries/spaces`, `GET /libraries/lost-and-found`, `GET /libraries/rss/{rss_type}` |
@@ -70,6 +71,7 @@ deployment procedures live in the focused guides below.
 | [3.0 migration guide](docs/migration-3.0.md) | 舊端點替換與課程欄位遷移<br>Endpoint replacements and course field migration |
 | [Development guide](docs/development.md) | 設定、測試與資料契約檢查<br>Configuration, tests and data-contract checks |
 | [Release guide](docs/releasing.md) | 版本準備與 Cloud Build 部署<br>Version preparation and Cloud Build deployment |
+| [Infrastructure guide](infra/README.md) | Terraform、Secret Manager 與 Cloud Run 設定<br>Terraform, Secret Manager and Cloud Run setup |
 
 ## Run locally
 

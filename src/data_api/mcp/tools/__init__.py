@@ -13,6 +13,12 @@ from data_api.mcp.tools.energy import _get_energy_usage, get_energy_usage
 from data_api.mcp.tools.library import _get_library_info, get_library_info
 from data_api.mcp.tools.locations import _search_locations, search_locations
 from data_api.mcp.tools.newsletters import _get_newsletters, get_newsletters
+from data_api.mcp.tools.transport import (
+    _get_public_transit,
+    _get_youbike_status,
+    get_public_transit,
+    get_youbike_status,
+)
 
 __all__ = [
     # Implementation functions (for testing)
@@ -25,6 +31,8 @@ __all__ = [
     "_get_library_info",
     "_get_newsletters",
     "_get_energy_usage",
+    "_get_public_transit",
+    "_get_youbike_status",
     # MCP tool wrappers
     "search_directory",
     "search_locations",
@@ -35,4 +43,6 @@ __all__ = [
     "get_library_info",
     "get_newsletters",
     "get_energy_usage",
+    "get_public_transit",
+    "get_youbike_status",
 ]

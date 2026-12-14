@@ -30,6 +30,7 @@ complete request and response schemas.
 | Newsletters | `/newsletters`, `/newsletters/sources` | [Source and article filters](#newsletter-queries) |
 | Locations | `/locations` | [Name matching](#location-queries) |
 | Buses | `/buses/routes`, `/buses/stops`, `/buses/schedule` | [Routes and stops](#bus-routes-and-stops), [schedule filters](#bus-schedule-filters), [MCP](#bus-mcp-query) |
+| Off-campus transport | `/transport/city-buses`, `/transport/coaches`, `/transport/youbike` | [TDX transport](#off-campus-transport-tdx) |
 | Dining | `/dining` | [Name and schedule filters](#dining-queries) |
 | Library and energy | `/libraries/spaces`, `/libraries/lost-and-found`, `/libraries/rss/{rss_type}`, `/energy/electricity` | [Live queries](#live-library-and-energy-endpoints), [RSS](#library-rss) |
 | Calendars | `/calendars`, `/calendars/{calendar_id}/events` | [Calendar selection](#campus-calendars), [event filters](#calendar-event-filters) |
@@ -66,6 +67,8 @@ labels; other clients may continue to display the English names.
 | `search_directory` | 搜尋清華通訊錄 |
 | `search_locations` | 搜尋校園地點 |
 | `get_bus_schedule` | 查詢公車時刻表 |
+| `get_public_transit` | 查詢校外公車客運 |
+| `get_youbike_status` | 查詢清大 YouBike |
 | `search_courses` | 搜尋課程列表 |
 | `get_announcements` | 搜尋校園公告 |
 | `find_dining` | 搜尋餐廳列表 |
@@ -532,6 +535,40 @@ Its `buses` list uses the REST schedule format; `stop_name` and `stop_info`
 If supplied, MCP `time` must be a zero-padded HH:MM value from `00:00` to `23:59`;
 malformed values are rejected during argument validation, even for `day=current`.
 
+## Off-campus transport (TDX)
+
+Live off-campus transit and YouBike endpoints retrieve data from Taiwan MOTC
+**TDX** (`https://tdx.transportdata.tw`) and include `source: "TDX"` and an
+attribution `note` in every response. This feature is gated by `TDX_ENABLED`
+(default `false`) and requires `TDX_CLIENT_ID` and `TDX_CLIENT_SECRET`; when
+disabled or unconfigured, `/transport/*` returns HTTP **503** and the MCP tools
+return a tool error without affecting any other endpoints or `/ping`.
+
+| Endpoint | Purpose | Query parameters |
+| --- | --- | --- |
+| `GET /transport/city-buses` | Hsinchu City Bus live arrivals at curated NTHU stops | `stop` (`north`, `general2`, `humanities`, `tsmc`, `nthu`, `nanda`, `station`), `route` |
+| `GET /transport/coaches` | Mainline InterCity coach stop arrivals along route order | `route` (`2011`, `1822`, `9003`, `1728`, `1250`; default `2011`), `direction` (`0` or `1`), `stop` |
+| `GET /transport/youbike` | YouBike 2.0 / 2.0E availability on and near NTHU | `station` (`north`, `snackbar`, `delta`, `nanda`, `night_market`, `chituqi`, `xiangong`) |
+
+### TDX caching and freshness
+
+Each process caches raw upstream GET responses for **60 seconds** (`TDX_CACHE_TTL`,
+maximum 128 entries) keyed by endpoint path and query parameters. Concurrent
+identical requests share one upstream fetch. Countdown estimates (`estimate_seconds`,
+`estimate_minutes`) and 5-minute freshness checks (`is_fresh`) are recomputed
+against `Asia/Taipei` time on each response, and city bus entries include Hsinchu
+City Bus live tracker URLs (`tracking_url`).
+
+### Off-campus transport MCP tools
+
+- `get_public_transit(mode="city_bus", stop=None, route=None, direction=None, coach_stop=None)`:
+  Queries live Hsinchu city buses (`mode="city_bus"`) or InterCity coach mainlines
+  (`mode="coach"`). Use `get_bus_schedule` instead for on-campus shuttle timetables.
+- `get_youbike_status(station=None)`:
+  Queries live YouBike 2.0 and 2.0E availability across the 7 curated NTHU and
+  adjacent stations, preserving zero bike/dock counts and distinguishing `live`,
+  `offline`, `stale`, and `unavailable`.
+
 ## Dining queries
 
 `GET /dining` supports optional `building_name`, `restaurant_name`, `fuzzy`
@@ -666,19 +703,20 @@ being served.
 
 ### Live integration errors
 
-Live electricity, library space, and lost-and-found integrations are not published
-datasets and retain their existing on-demand behavior and separate HTTP clients.
-They are not covered by snapshot freshness or last-known-good guarantees.
-Their REST endpoints return **502** for upstream connection/HTTP failures or
-invalid JSON/HTML/data, and **504** for upstream timeouts. Unexpected internal
-errors return **500**. Error bodies retain a `detail` field with fixed, safe
-messages; upstream URLs and exception details stay in server logs. These responses
-and their JSON schema are documented in OpenAPI. MCP live tools report failures
-as tool errors (`isError: true`), not successful `{"error": ...}` results.
-Valid empty space lists and lost-item results still succeed. Lost-item pages must
-contain exactly the expected table columns (in any order, without duplicates) or
-the library's explicit empty-result message on its lost-and-found page. Unexpected
-columns, missing tables, and malformed rows are upstream errors.
+Live electricity, library space, lost-and-found, and TDX transport integrations
+are not published datasets and retain their on-demand behavior and separate
+HTTP clients. They are not covered by snapshot freshness or last-known-good
+guarantees. Their REST endpoints return **502** for upstream connection/HTTP
+failures or invalid JSON/HTML/data, **504** for upstream timeouts, and **503**
+when an optional integration such as TDX is disabled or unconfigured. Unexpected
+internal errors return **500**. Error bodies retain a `detail` field with fixed,
+safe messages; upstream URLs and exception details stay in server logs. These
+responses and their JSON schema are documented in OpenAPI. MCP live tools report
+failures as tool errors (`isError: true`), not successful `{"error": ...}`
+results. Valid empty space lists and lost-item results still succeed. Lost-item
+pages must contain exactly the expected table columns (in any order, without
+duplicates) or the library's explicit empty-result message on its lost-and-found
+page. Unexpected columns, missing tables, and malformed rows are upstream errors.
 
 ### Readiness endpoint
 

@@ -130,6 +130,7 @@ async def test_two_apps_isolate_snapshots_clients_and_mcp_http(mock_upstream):
             first.state.datasets.fetcher.client,
             first.state.runtime.energy.client,
             first.state.runtime.libraries.client,
+            first.state.runtime.transport.client,
         )
         assert all(client is not None and not client.is_closed for client in first_clients)
         async with second.router.lifespan_context(second):
@@ -137,6 +138,7 @@ async def test_two_apps_isolate_snapshots_clients_and_mcp_http(mock_upstream):
                 second.state.datasets.fetcher.client,
                 second.state.runtime.energy.client,
                 second.state.runtime.libraries.client,
+                second.state.runtime.transport.client,
             )
             assert all(a is not b for a, b in zip(first_clients, second_clients, strict=True))
             async with (
@@ -182,6 +184,7 @@ async def test_two_apps_isolate_snapshots_clients_and_mcp_http(mock_upstream):
     assert all(client.is_closed for client in first_clients)
     assert first.state.runtime.energy.client is None
     assert first.state.runtime.libraries.client is None
+    assert first.state.runtime.transport.client is None
     assert not first.state.runtime.courses.state.usable
     assert not second.state.runtime.courses.state.usable
     assert first.state.runtime.courses.state.snapshot is None
@@ -195,7 +198,12 @@ async def test_runtime_closes_all_clients_on_startup_failure(monkeypatch):
 
     async def fail(endpoints):
         clients.extend(
-            [runtime.datasets.fetcher.client, runtime.energy.client, runtime.libraries.client]
+            [
+                runtime.datasets.fetcher.client,
+                runtime.energy.client,
+                runtime.libraries.client,
+                runtime.transport.client,
+            ]
         )
         raise RuntimeError("startup failed")
 
@@ -203,11 +211,12 @@ async def test_runtime_closes_all_clients_on_startup_failure(monkeypatch):
     app_lifespan = api.lifespan(application)
     with pytest.raises(RuntimeError, match="startup failed"):
         await app_lifespan.__aenter__()
-    assert len(clients) == 3
+    assert len(clients) == 4
     assert all(client.is_closed for client in clients)
     assert runtime.datasets.fetcher.client is None
     assert runtime.energy.client is None
     assert runtime.libraries.client is None
+    assert runtime.transport.client is None
 
 
 async def test_runtime_cannot_be_reentered_without_losing_live_clients():
@@ -215,13 +224,16 @@ async def test_runtime_cannot_be_reentered_without_losing_live_clients():
     async with runtime.lifespan():
         energy = runtime.energy.client
         library = runtime.libraries.client
+        transport = runtime.transport.client
         nested_lifespan = runtime.lifespan()
         with pytest.raises(RuntimeError, match="already running"):
             await nested_lifespan.__aenter__()
         assert runtime.energy.client is energy
         assert runtime.libraries.client is library
+        assert runtime.transport.client is transport
         assert not energy.is_closed
         assert not library.is_closed
+        assert not transport.is_closed
 
 
 async def test_energy_reuses_one_injected_client():

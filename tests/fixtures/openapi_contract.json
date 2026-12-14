@@ -2429,6 +2429,269 @@
         }
       }
     },
+    "GET /transport/city-buses": {
+      "deprecated": false,
+      "operationId": "getCityBusArrivals",
+      "parameters": {
+        "query:route": {
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "query:stop": {
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CityBusStop"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CityBusArrivalsResponse"
+              }
+            }
+          }
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        },
+        "500": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "502": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "503": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "504": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "GET /transport/coaches": {
+      "deprecated": false,
+      "operationId": "getCoachArrivals",
+      "parameters": {
+        "query:direction": {
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "query:route": {
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/CoachRoute",
+            "default": "2011"
+          }
+        },
+        "query:stop": {
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachArrivalsResponse"
+              }
+            }
+          }
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        },
+        "500": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "502": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "503": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "504": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "GET /transport/youbike": {
+      "deprecated": false,
+      "operationId": "getYouBikeStations",
+      "parameters": {
+        "query:station": {
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YouBikeStation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YouBikeStationsResponse"
+              }
+            }
+          }
+        },
+        "422": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        },
+        "500": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "502": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "503": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        },
+        "504": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          }
+        }
+      }
+    },
     "POST /courses/query": {
       "deprecated": false,
       "operationId": "queryCourses",
@@ -2687,6 +2950,17 @@
         "department"
       ],
       "type": "object"
+    },
+    "BusArrivalStatus": {
+      "enum": [
+        "normal",
+        "not_departed",
+        "no_stop",
+        "last_bus_passed",
+        "no_service",
+        "unavailable"
+      ],
+      "type": "string"
     },
     "BusArriveTime": {
       "properties": {
@@ -2967,6 +3241,478 @@
         "start",
         "end",
         "all_day"
+      ],
+      "type": "object"
+    },
+    "CityBusArrival": {
+      "properties": {
+        "destination": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "destination_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimate_minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimate_seconds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "headsign": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "headsign_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "is_fresh": {
+          "default": false,
+          "type": "boolean"
+        },
+        "is_last_bus": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_bus_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "route_name": {
+          "type": "string"
+        },
+        "route_name_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "route_uid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/BusArrivalStatus"
+        },
+        "stop_name": {
+          "type": "string"
+        },
+        "stop_name_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sub_route_name": {
+          "type": "string"
+        },
+        "sub_route_name_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sub_route_uid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tracking_url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "route_name",
+        "sub_route_name",
+        "stop_name",
+        "status",
+        "tracking_url"
+      ],
+      "type": "object"
+    },
+    "CityBusArrivalsResponse": {
+      "properties": {
+        "note": {
+          "default": "資料來源：交通部 TDX 運輸資料流通服務平臺（快取 60 秒）。",
+          "type": "string"
+        },
+        "source": {
+          "default": "TDX",
+          "type": "string"
+        },
+        "stops": {
+          "items": {
+            "$ref": "#/components/schemas/CityBusStopArrivals"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "CityBusStop": {
+      "enum": [
+        "north",
+        "general2",
+        "humanities",
+        "tsmc",
+        "nthu",
+        "nanda",
+        "station"
+      ],
+      "type": "string"
+    },
+    "CityBusStopArrivals": {
+      "properties": {
+        "arrivals": {
+          "items": {
+            "$ref": "#/components/schemas/CityBusArrival"
+          },
+          "type": "array"
+        },
+        "source_updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stop_id": {
+          "$ref": "#/components/schemas/CityBusStop"
+        },
+        "stop_name": {
+          "type": "string"
+        },
+        "stop_name_en": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "stop_id",
+        "stop_name",
+        "stop_name_en"
+      ],
+      "type": "object"
+    },
+    "CoachArrivalsResponse": {
+      "properties": {
+        "directions": {
+          "items": {
+            "$ref": "#/components/schemas/CoachDirectionArrivals"
+          },
+          "type": "array"
+        },
+        "note": {
+          "default": "資料來源：交通部 TDX 運輸資料流通服務平臺（快取 60 秒）。",
+          "type": "string"
+        },
+        "route": {
+          "$ref": "#/components/schemas/CoachRoute"
+        },
+        "source": {
+          "default": "TDX",
+          "type": "string"
+        }
+      },
+      "required": [
+        "route"
+      ],
+      "type": "object"
+    },
+    "CoachDirectionArrivals": {
+      "properties": {
+        "destination": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "destination_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "direction": {
+          "type": "integer"
+        },
+        "headsign": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "headsign_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "route_id": {
+          "type": "string"
+        },
+        "route_name": {
+          "type": "string"
+        },
+        "route_name_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stops": {
+          "items": {
+            "$ref": "#/components/schemas/CoachStopArrival"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "route_id",
+        "route_name",
+        "direction"
+      ],
+      "type": "object"
+    },
+    "CoachRoute": {
+      "enum": [
+        "2011",
+        "1822",
+        "9003",
+        "1728",
+        "1250"
+      ],
+      "type": "string"
+    },
+    "CoachStopArrival": {
+      "properties": {
+        "estimate_minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimate_seconds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "is_fresh": {
+          "default": false,
+          "type": "boolean"
+        },
+        "is_last_bus": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_bus_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/BusArrivalStatus"
+        },
+        "stop_name": {
+          "type": "string"
+        },
+        "stop_name_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stop_sequence": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stop_uid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "stop_name",
+        "status"
       ],
       "type": "object"
     },
@@ -4190,6 +4936,209 @@
         "msg",
         "type"
       ],
+      "type": "object"
+    },
+    "YouBikeServiceStatus": {
+      "enum": [
+        "live",
+        "offline",
+        "stale",
+        "unavailable"
+      ],
+      "type": "string"
+    },
+    "YouBikeStation": {
+      "enum": [
+        "north",
+        "snackbar",
+        "delta",
+        "nanda",
+        "night_market",
+        "chituqi",
+        "xiangong"
+      ],
+      "type": "string"
+    },
+    "YouBikeStationStatus": {
+      "properties": {
+        "address": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "address_en": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "available_rent_bikes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "available_return_bikes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "capacity": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "electric_bikes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "general_bikes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "is_fresh": {
+          "default": false,
+          "type": "boolean"
+        },
+        "latitude": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "longitude": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "name_en": {
+          "type": "string"
+        },
+        "service_status": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "short_name": {
+          "type": "string"
+        },
+        "source_updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "station_id": {
+          "$ref": "#/components/schemas/YouBikeStation"
+        },
+        "station_uid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/components/schemas/YouBikeServiceStatus"
+        }
+      },
+      "required": [
+        "station_id",
+        "name",
+        "short_name",
+        "name_en",
+        "status"
+      ],
+      "type": "object"
+    },
+    "YouBikeStationsResponse": {
+      "properties": {
+        "note": {
+          "default": "資料來源：交通部 TDX 運輸資料流通服務平臺（快取 60 秒）。",
+          "type": "string"
+        },
+        "source": {
+          "default": "TDX",
+          "type": "string"
+        },
+        "stations": {
+          "items": {
+            "$ref": "#/components/schemas/YouBikeStationStatus"
+          },
+          "type": "array"
+        },
+        "updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
       "type": "object"
     }
   }

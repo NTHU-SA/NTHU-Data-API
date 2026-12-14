@@ -61,11 +61,18 @@ def test_documentation_changes_are_ignored_but_title_fields_are_not():
 def test_every_snapshot_operation_documents_availability_and_headers():
     schema = app.openapi()
     live_prefixes = ("/energy/", "/libraries/spaces", "/libraries/lost")
+    optional_live_prefixes = ("/transport/",)
     for path, methods in schema["paths"].items():
         for operation in methods.values():
             responses = operation["responses"]
             if path.startswith(live_prefixes):
                 assert "503" not in responses
+                assert "X-Data-Commit-Hash" not in responses["200"].get("headers", {})
+                continue
+            if path.startswith(optional_live_prefixes):
+                assert responses["503"]["content"]["application/json"]["schema"] == {
+                    "$ref": "#/components/schemas/ErrorResponse"
+                }, path
                 assert "X-Data-Commit-Hash" not in responses["200"].get("headers", {})
                 continue
             assert responses["503"]["content"]["application/json"]["schema"] == {

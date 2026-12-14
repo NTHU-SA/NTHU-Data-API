@@ -1,0 +1,83 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: __SERVICE_NAME__
+  annotations:
+    run.googleapis.com/ingress: all
+  labels:
+    managed-by: gcp-cloud-build-deploy-cloud-run
+    commit-sha: __COMMIT_SHA__
+    gcb-build-id: __BUILD_ID__
+    gcb-trigger-id: __TRIGGER_ID__
+    release: __RELEASE_LABEL__
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "4"
+        run.googleapis.com/startup-cpu-boost: "true"
+        run.googleapis.com/cpu-throttling: "true"
+      labels:
+        managed-by: gcp-cloud-build-deploy-cloud-run
+        commit-sha: __COMMIT_SHA__
+        gcb-build-id: __BUILD_ID__
+        gcb-trigger-id: __TRIGGER_ID__
+        release: __RELEASE_LABEL__
+    spec:
+      containerConcurrency: 80
+      timeoutSeconds: 60
+      serviceAccountName: __RUNTIME_SA__
+      containers:
+        - image: __IMAGE__
+          ports:
+            - name: http1
+              containerPort: 5000
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          startupProbe:
+            httpGet:
+              path: /
+              port: 5000
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 12
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 5000
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          env:
+            - name: DEV_MODE
+              value: "false"
+            - name: LOG_LEVEL
+              value: error
+            - name: WORKERS
+              value: "2"
+            - name: NTHU_DATA_URL
+              value: https://data.nthusa.tw
+            - name: FILE_DETAILS_CACHE_EXPIRY
+              value: "300"
+            - name: DATA_HTTP_TIMEOUT
+              value: "15"
+            - name: TDX_ENABLED
+              value: __TDX_ENABLED__
+            - name: TDX_CACHE_TTL
+              value: "60"
+            - name: TDX_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: __TDX_CLIENT_ID_SECRET__
+                  key: latest
+            - name: TDX_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: __TDX_CLIENT_SECRET_SECRET__
+                  key: latest
+  traffic:
+    - percent: 100
+      latestRevision: true

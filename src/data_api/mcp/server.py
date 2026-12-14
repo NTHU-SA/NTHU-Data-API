@@ -45,7 +45,8 @@ mcp = FastMCP(
 You can help with:
 - Finding campus locations and directions
 - Looking up departments and staff contact information
-- Checking bus schedules and next arrivals
+- Checking campus shuttle bus schedules and next arrivals
+- Checking live off-campus city buses, intercity coaches, and YouBike 2.0 availability via TDX
 - Searching for courses
 - Getting campus announcements
 - Finding restaurants and dining options
@@ -87,6 +88,8 @@ from data_api.mcp.tools import (  # noqa: E402, F401
     _get_energy_usage,
     _get_library_info,
     _get_newsletters,
+    _get_public_transit,
+    _get_youbike_status,
     _search_courses,
     _search_directory,
     _search_locations,
@@ -96,6 +99,8 @@ from data_api.mcp.tools import (  # noqa: E402, F401
     get_energy_usage,
     get_library_info,
     get_newsletters,
+    get_public_transit,
+    get_youbike_status,
     search_courses,
     search_directory,
     search_locations,
@@ -113,6 +118,8 @@ __all__ = [
     "_get_library_info",
     "_get_newsletters",
     "_get_energy_usage",
+    "_get_public_transit",
+    "_get_youbike_status",
     # MCP tool wrappers
     "search_directory",
     "search_locations",
@@ -123,4 +130,6 @@ __all__ = [
     "get_library_info",
     "get_newsletters",
     "get_energy_usage",
+    "get_public_transit",
+    "get_youbike_status",
 ]

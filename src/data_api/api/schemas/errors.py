@@ -38,3 +38,11 @@ LIVE_ERROR_RESPONSES = {
     502: {"model": ErrorResponse, "description": "Upstream unavailable or invalid response"},
     504: {"model": ErrorResponse, "description": "Upstream request timed out"},
 }
+
+OPTIONAL_LIVE_ERROR_RESPONSES = {
+    **LIVE_ERROR_RESPONSES,
+    503: {
+        "model": ErrorResponse,
+        "description": "Optional live integration is disabled or not configured",
+    },
+}
