@@ -263,6 +263,30 @@ async def test_tdx_cache_expires_at_60s_including_empty_lists_and_lru_bounds():
         await client.client.aclose()
 
 
+async def test_tdx_feed_groups_serialize_requests_to_avoid_rate_limits():
+    active = 0
+    max_active = 0
+
+    async def reply(request):
+        nonlocal active, max_active
+        active += 1
+        max_active = max(max_active, active)
+        await asyncio.sleep(0)
+        active -= 1
+        if request.url.path.endswith("/token"):
+            return httpx.Response(200, json={"access_token": "tok", "expires_in": 300})
+        return httpx.Response(200, json=[])
+
+    client = make_client(reply)
+    try:
+        await client.get_youbike_feeds()
+        await client.get_city_bus_rows(("北校門",))
+        await client.get_coach_rows("2011")
+        assert max_active == 1
+    finally:
+        await client.client.aclose()
+
+
 async def test_tdx_failed_feed_retries_without_caching_errors():
     clock = Mock(return_value=0.0)
     calls = Counter()
@@ -311,7 +335,7 @@ async def test_cancelling_one_caller_does_not_cancel_shared_inflight_request():
 
     async def reply(request):
         calls.append(request.url.path)
-        if len(calls) == 2:
+        if len(calls) == 1:
             started.set()
         await release.wait()
         return httpx.Response(200, json=[])

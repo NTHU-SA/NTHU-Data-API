@@ -6,12 +6,11 @@ import logging
 from collections import OrderedDict
 from collections.abc import Callable
 from time import monotonic
-from typing import Any, Literal, NoReturn
+from typing import Any, Literal
 
 import httpx
 
 from data_api.core.exceptions import (
-    DataAPIException,
     FeatureDisabledException,
     UpstreamException,
     UpstreamResponseException,
@@ -57,33 +56,6 @@ def _stop_name(row: dict[str, Any]) -> str | None:
 
 def _stop_key(row: dict[str, Any]) -> tuple[tuple[Any, Any, Any], str | None]:
     return _route_key(row), _stop_name(row)
-
-
-def _flatten_exceptions(group: BaseExceptionGroup[BaseException]) -> list[BaseException]:
-    items: list[BaseException] = []
-    for exc in group.exceptions:
-        if isinstance(exc, BaseExceptionGroup):
-            items.extend(_flatten_exceptions(exc))
-        else:
-            items.append(exc)
-    return items
-
-
-def _raise_taskgroup_error(group: ExceptionGroup[Exception]) -> NoReturn:
-    leaves = _flatten_exceptions(group)
-    for exc in leaves:
-        if not isinstance(exc, DataAPIException):
-            raise group
-    for target in (
-        FeatureDisabledException,
-        UpstreamTimeoutException,
-        UpstreamResponseException,
-        UpstreamException,
-    ):
-        for exc in leaves:
-            if isinstance(exc, target):
-                raise exc from group
-    raise leaves[0] from group
 
 
 def _validate_tdx_row(row: Any) -> None:
@@ -432,22 +404,14 @@ class TdxClient:
     async def get_city_bus_rows(self, stops: tuple[str, ...]) -> list[dict[str, Any]]:
         """Fetch city bus ETA rows enriched with route metadata."""
         filter_ = " or ".join(f"StopName/Zh_tw eq '{stop}'" for stop in stops)
-        try:
-            async with asyncio.TaskGroup() as tasks:
-                eta = tasks.create_task(
-                    self._get(
-                        "city_eta",
-                        f"Bus/EstimatedTimeOfArrival/City/{CITY}",
-                        {"$filter": filter_} if stops else None,
-                    )
-                )
-                directory = tasks.create_task(self._route_metadata("city"))
-        except ExceptionGroup as group:
-            _raise_taskgroup_error(group)
-
-        routes = directory.result()
+        eta = await self._get(
+            "city_eta",
+            f"Bus/EstimatedTimeOfArrival/City/{CITY}",
+            {"$filter": filter_} if stops else None,
+        )
+        routes = await self._route_metadata("city")
         result: list[dict[str, Any]] = []
-        for row in eta.result():
+        for row in eta:
             if stops and _stop_name(row) not in stops:
                 continue
             meta = routes.get(_route_key(row), {})
@@ -464,21 +428,13 @@ class TdxClient:
     ) -> tuple[list[dict[str, Any]], dict[tuple[Any, Any, Any], dict[str, Any]]]:
         """Fetch mainline coach ETA rows merged with full StopOfRoute stop order."""
         sub_path = f"InterCity/{route_code}"
-        try:
-            async with asyncio.TaskGroup() as tasks:
-                eta = tasks.create_task(
-                    self._get(f"coach_eta_{route_code}", f"Bus/EstimatedTimeOfArrival/{sub_path}")
-                )
-                directory = tasks.create_task(self._route_metadata("coach", route_code))
-                stop_list = tasks.create_task(self._stops_of_route(sub_path))
-        except ExceptionGroup as group:
-            _raise_taskgroup_error(group)
-
-        routes = directory.result()
-        route_stops = [stop for stop in stop_list.result() if _route_key(stop) in routes]
+        eta = await self._get(f"coach_eta_{route_code}", f"Bus/EstimatedTimeOfArrival/{sub_path}")
+        routes = await self._route_metadata("coach", route_code)
+        stop_list = await self._stops_of_route(sub_path)
+        route_stops = [stop for stop in stop_list if _route_key(stop) in routes]
         stop_metadata = {_stop_key(stop): stop for stop in route_stops}
         result: list[dict[str, Any]] = []
-        for row in eta.result():
+        for row in eta:
             key = _route_key(row)
             if key not in routes:
                 continue
@@ -514,15 +470,7 @@ class TdxClient:
         return result, routes
 
     async def get_youbike_feeds(self) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-        """Fetch Hsinchu YouBike station definitions and live availability concurrently."""
-        try:
-            async with asyncio.TaskGroup() as tasks:
-                stations = tasks.create_task(
-                    self._get("bike_stations", f"Bike/Station/City/{CITY}")
-                )
-                counts = tasks.create_task(
-                    self._get("bike_availability", f"Bike/Availability/City/{CITY}")
-                )
-        except ExceptionGroup as group:
-            _raise_taskgroup_error(group)
-        return stations.result(), counts.result()
+        """Fetch Hsinchu YouBike station definitions and live availability."""
+        stations = await self._get("bike_stations", f"Bike/Station/City/{CITY}")
+        counts = await self._get("bike_availability", f"Bike/Availability/City/{CITY}")
+        return stations, counts
