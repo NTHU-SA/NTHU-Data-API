@@ -36,7 +36,6 @@ resource "google_project_iam_custom_role" "cloud_run_deployer" {
 
   permissions = [
     "run.operations.get",
-    "run.services.create",
     "run.services.get",
     "run.services.update",
   ]

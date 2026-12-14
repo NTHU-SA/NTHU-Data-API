@@ -232,3 +232,4 @@ def test_terraform_files_structure_and_security():
     assert "ignore_changes" in (TERRAFORM_DIR / "cloud_run.tf").read_text(encoding="utf-8")
     assert "google_project_iam_custom_role" in combined
     assert "roles/run.developer" not in combined
+    assert "run.services.create" not in combined
