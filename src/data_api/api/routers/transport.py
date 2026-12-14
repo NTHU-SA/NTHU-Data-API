@@ -88,7 +88,7 @@ async def get_coach_arrivals(
             direction=direction,
             stop=stop,
         )
-        _set_tdx_fetched_at(response, service.coach_fetched_at(route))
+        _set_tdx_fetched_at(response, service.coach_fetched_at())
         return result
 
 

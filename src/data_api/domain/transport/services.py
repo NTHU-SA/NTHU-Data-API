@@ -179,10 +179,9 @@ class TransportService:
         """Return the shared city-bus cache capture time."""
         return self.tdx.operation_fetched_at("city_eta")
 
-    def coach_fetched_at(self, route: CoachRoute | None = None) -> datetime | None:
-        """Return the oldest selected coach ETA cache capture time."""
-        routes = (route,) if route is not None else tuple(CoachRoute)
-        return self.tdx.operation_fetched_at(*(f"coach_eta_{item.value}" for item in routes))
+    def coach_fetched_at(self) -> datetime | None:
+        """Return the coach bulk ETA cache capture time."""
+        return self.tdx.operation_fetched_at("coach_eta")
 
     def youbike_fetched_at(self) -> datetime | None:
         """Return the shared YouBike availability cache capture time."""
@@ -330,11 +329,16 @@ class TransportService:
         self._require_enabled()
         now = self._now()
         selected_routes = (route,) if route is not None else tuple(CoachRoute)
+        rows_by_route, routes_by_code = await self.tdx.get_coach_rows_batch(
+            tuple(item.value for item in selected_routes)
+        )
         results: list[CoachDirectionArrivals] = []
         for selected_route in selected_routes:
             results.extend(
-                await self._get_coach_route_arrivals(
+                self._build_coach_route_arrivals(
                     selected_route,
+                    rows_by_route.get(selected_route.value, []),
+                    routes_by_code.get(selected_route.value, {}),
                     direction=direction,
                     stop=stop,
                     now=now,
@@ -342,16 +346,17 @@ class TransportService:
             )
         return results
 
-    async def _get_coach_route_arrivals(
+    def _build_coach_route_arrivals(
         self,
         route: CoachRoute,
+        rows: list[dict[str, Any]],
+        route_meta: dict[tuple[Any, Any, Any], dict[str, Any]],
         *,
         direction: int | None,
         stop: str | None,
         now: datetime,
     ) -> list[CoachDirectionArrivals]:
-        """Get all direction results for one InterCity coach route."""
-        rows, route_meta = await self.tdx.get_coach_rows(route.value)
+        """Build all direction results for one prefetched InterCity coach route."""
         stop_filter = _clean_text(stop).casefold() if _clean_text(stop) else None
 
         meta_by_dir: dict[int, dict[str, Any]] = {}

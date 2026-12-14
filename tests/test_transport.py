@@ -646,13 +646,20 @@ async def test_arrival_edge_cases_next_bus_staleness_and_negative_remaining():
 
 async def test_coach_mainline_filtering_stop_order_whitespace_and_routes(tdx_env, mock_upstream):
     queried_routes: set[str] = set()
+    feed_paths: list[str] = []
 
     def handler(request):
         if request.url.path.endswith("/token"):
             return httpx.Response(200, json={"access_token": "tok", "expires_in": 300})
-        if "/InterCity/" in request.url.path:
-            queried_routes.add(request.url.path.rsplit("/", 1)[-1])
-        if request.url.path.endswith("/Bus/Route/InterCity/2011"):
+        if "/InterCity" in request.url.path:
+            feed_paths.append(request.url.path)
+            route_filter = request.url.params.get("$filter", "")
+            queried_routes.update(
+                route.value for route in CoachRoute if f"'{route.value}'" in route_filter
+            )
+        if request.url.path.endswith("/Bus/Route/InterCity") and (
+            "'2011'" in request.url.params.get("$filter", "")
+        ):
             return httpx.Response(
                 200,
                 json=[
@@ -688,7 +695,9 @@ async def test_coach_mainline_filtering_stop_order_whitespace_and_routes(tdx_env
                     }
                 ],
             )
-        if request.url.path.endswith("/Bus/StopOfRoute/InterCity/2011"):
+        if request.url.path.endswith("/Bus/StopOfRoute/InterCity") and (
+            "'2011'" in request.url.params.get("$filter", "")
+        ):
             return httpx.Response(
                 200,
                 json=[
@@ -740,7 +749,9 @@ async def test_coach_mainline_filtering_stop_order_whitespace_and_routes(tdx_env
                     }
                 ],
             )
-        if request.url.path.endswith("/Bus/EstimatedTimeOfArrival/InterCity/2011"):
+        if request.url.path.endswith("/Bus/EstimatedTimeOfArrival/InterCity") and (
+            "'2011'" in request.url.params.get("$filter", "")
+        ):
             return httpx.Response(
                 200,
                 json=[
@@ -777,7 +788,7 @@ async def test_coach_mainline_filtering_stop_order_whitespace_and_routes(tdx_env
                     },
                 ],
             )
-        if "/InterCity/" in request.url.path:
+        if "/InterCity" in request.url.path:
             return httpx.Response(200, json=[])
         return httpx.Response(404)
 
@@ -792,6 +803,7 @@ async def test_coach_mainline_filtering_stop_order_whitespace_and_routes(tdx_env
         assert [d["route_id"] for d in data] == ["2011", "2011"]
         assert [d["direction"] for d in data] == [0, 1]
         assert queried_routes == {route.value for route in CoachRoute}
+        assert len(feed_paths) == 3
         d1 = data[1]
         assert d1["destination"] == "臺北轉運站"
         assert d1["headsign"] == "新竹轉運站→臺北市"
@@ -1047,6 +1059,8 @@ async def test_two_runtimes_do_not_share_tdx_cache(monkeypatch, mock_upstream):
     mock_upstream(handler)
     first = Runtime.create()
     second = Runtime.create()
+    first.transport.tdx._request_interval = 0
+    second.transport.tdx._request_interval = 0
     assert first.transport is not second.transport
     assert first.transport.tdx is not second.transport.tdx
 

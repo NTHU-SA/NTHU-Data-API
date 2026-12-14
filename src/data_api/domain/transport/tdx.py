@@ -30,7 +30,7 @@ FETCH_TIMEOUT_SECONDS = 5.0
 HTTP_TIMEOUT_SECONDS = 3.0
 TOKEN_REFRESH_MARGIN_SECONDS = 30
 DATA_CACHE_MAXSIZE = 128
-REQUEST_INTERVAL_SECONDS = 1.0
+REQUEST_INTERVAL_SECONDS = 13.0
 NESTED_OBJECT_FIELDS = {
     "AvailableRentBikesDetail",
     "DestinationStopName",
@@ -297,31 +297,29 @@ class TdxClient:
         started = self._clock()
         status: int | None = None
         try:
-            async with (
-                asyncio.timeout(FETCH_TIMEOUT_SECONDS),
-                live_client(self.client) as http,
-            ):
+            async with live_client(self.client) as http:
                 token = await self._token(http)
                 await self._wait_for_request_slot()
-                response = await http.get(
-                    f"{API_URL}/{path}",
-                    params={"$format": "JSON", **(params or {})},
-                    headers={"Authorization": f"Bearer {token}"},
-                    timeout=HTTP_TIMEOUT_SECONDS,
-                )
-                status = response.status_code
-                if (
-                    status == 401
-                    and self._token_entry is not None
-                    and self._token_entry[0] == token
-                ):
-                    self._token_entry = None
-                response.raise_for_status()
-                rows = response.json()
-                if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
-                    raise UpstreamResponseException("Invalid TDX response payload")
-                for row in rows:
-                    _validate_tdx_row(row)
+                async with asyncio.timeout(FETCH_TIMEOUT_SECONDS):
+                    response = await http.get(
+                        f"{API_URL}/{path}",
+                        params={"$format": "JSON", **(params or {})},
+                        headers={"Authorization": f"Bearer {token}"},
+                        timeout=HTTP_TIMEOUT_SECONDS,
+                    )
+                    status = response.status_code
+                    if (
+                        status == 401
+                        and self._token_entry is not None
+                        and self._token_entry[0] == token
+                    ):
+                        self._token_entry = None
+                    response.raise_for_status()
+                    rows = response.json()
+                    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+                        raise UpstreamResponseException("Invalid TDX response payload")
+                    for row in rows:
+                        _validate_tdx_row(row)
         except FeatureDisabledException:
             raise
         except (TimeoutError, httpx.TimeoutException) as error:
@@ -383,10 +381,17 @@ class TdxClient:
         self,
         kind: Literal["city", "coach"],
         route_code: str = "",
+        route_codes: tuple[str, ...] = (),
     ) -> dict[tuple[Any, Any, Any], dict[str, Any]]:
         path = f"Bus/Route/City/{CITY}" if kind == "city" else f"Bus/Route/InterCity/{route_code}"
+        params = None
+        if route_codes:
+            path = "Bus/Route/InterCity"
+            params = {
+                "$filter": " or ".join(f"RouteName/Zh_tw eq '{code}'" for code in route_codes)
+            }
         try:
-            routes = await self._get(f"route_metadata_{kind}", path)
+            routes = await self._get(f"route_metadata_{kind}", path, params)
         except FeatureDisabledException:
             raise
         except UpstreamException:
@@ -397,14 +402,15 @@ class TdxClient:
         metadata: dict[tuple[Any, Any, Any], dict[str, Any]] = {}
         for route in routes:
             route_name = route.get("RouteName") or {}
-            if kind == "coach" and route_name.get("Zh_tw") != route_code:
+            selected_routes = route_codes or ((route_code,) if route_code else ())
+            if kind == "coach" and route_name.get("Zh_tw") not in selected_routes:
                 continue
             for sub in route.get("SubRoutes") or []:
                 key = route.get("RouteUID"), sub.get("SubRouteUID"), sub.get("Direction")
                 if None in key:
                     continue
                 sub_name = sub.get("SubRouteName") or {}
-                if kind == "coach" and sub_name.get("Zh_tw") != route_code:
+                if kind == "coach" and sub_name.get("Zh_tw") not in selected_routes:
                     continue
                 destination = {
                     "Zh_tw": sub.get("DestinationStopNameZh"),
@@ -436,8 +442,15 @@ class TdxClient:
                 }
         return metadata
 
-    async def _stops_of_route(self, path: str) -> list[dict[str, Any]]:
-        routes = await self._get("route_stops", f"Bus/StopOfRoute/{path}")
+    async def _stops_of_route(
+        self, path: str, route_codes: tuple[str, ...] = ()
+    ) -> list[dict[str, Any]]:
+        params = None
+        if route_codes:
+            params = {
+                "$filter": " or ".join(f"RouteName/Zh_tw eq '{code}'" for code in route_codes)
+            }
+        routes = await self._get("route_stops", f"Bus/StopOfRoute/{path}", params)
         stops: list[dict[str, Any]] = []
         for route in routes:
             for sub in route.get("SubRoutes") or [route]:
@@ -481,47 +494,71 @@ class TdxClient:
         self, route_code: str
     ) -> tuple[list[dict[str, Any]], dict[tuple[Any, Any, Any], dict[str, Any]]]:
         """Fetch mainline coach ETA rows merged with full StopOfRoute stop order."""
-        sub_path = f"InterCity/{route_code}"
-        eta = await self._get(f"coach_eta_{route_code}", f"Bus/EstimatedTimeOfArrival/{sub_path}")
-        routes = await self._route_metadata("coach", route_code)
-        stop_list = await self._stops_of_route(sub_path)
-        route_stops = [stop for stop in stop_list if _route_key(stop) in routes]
-        stop_metadata = {_stop_key(stop): stop for stop in route_stops}
-        result: list[dict[str, Any]] = []
-        for row in eta:
-            key = _route_key(row)
-            if key not in routes:
-                continue
-            meta = stop_metadata.get(_stop_key(row), {})
-            arrival = meta | row
-            if meta:
-                arrival["StopName"] = (meta.get("StopName") or {}) | (row.get("StopName") or {})
-            meta_entry = routes[key]
-            arrival["DestinationStopName"] = row.get("DestinationStopName") or meta_entry.get(
-                "destination", {}
-            )
-            arrival["_headsign"] = meta_entry.get("headsign", {})
-            arrival["RouteName"] = row.get("RouteName") or meta_entry.get("route_name", {})
-            arrival["SubRouteName"] = row.get("SubRouteName") or meta_entry.get(
-                "sub_route_name", {}
-            )
-            result.append(arrival)
+        rows_by_route, routes_by_code = await self.get_coach_rows_batch((route_code,))
+        return rows_by_route.get(route_code, []), routes_by_code.get(route_code, {})
 
-        live_stops = {_stop_key(row) for row in result}
-        for stop in route_stops:
-            if _stop_key(stop) in live_stops:
-                continue
-            meta_entry = routes[_route_key(stop)]
-            result.append(
-                stop
-                | {
-                    "RouteName": meta_entry.get("route_name", {}),
-                    "SubRouteName": meta_entry.get("sub_route_name", {}),
-                    "DestinationStopName": meta_entry.get("destination", {}),
-                    "_headsign": meta_entry.get("headsign", {}),
-                }
-            )
-        return result, routes
+    async def get_coach_rows_batch(
+        self, route_codes: tuple[str, ...]
+    ) -> tuple[
+        dict[str, list[dict[str, Any]]],
+        dict[str, dict[tuple[Any, Any, Any], dict[str, Any]]],
+    ]:
+        """Fetch all requested coach routes in three shared bulk requests."""
+        filter_ = " or ".join(f"RouteName/Zh_tw eq '{code}'" for code in route_codes)
+        eta = await self._get(
+            "coach_eta",
+            "Bus/EstimatedTimeOfArrival/InterCity",
+            {"$filter": filter_},
+        )
+        all_routes = await self._route_metadata("coach", route_codes=route_codes)
+        stop_list = await self._stops_of_route("InterCity", route_codes)
+        rows_by_route: dict[str, list[dict[str, Any]]] = {code: [] for code in route_codes}
+        routes_by_code: dict[str, dict[tuple[Any, Any, Any], dict[str, Any]]] = {}
+
+        for route_code in route_codes:
+            routes = {
+                key: meta
+                for key, meta in all_routes.items()
+                if meta["route_name"].get("Zh_tw") == route_code
+            }
+            routes_by_code[route_code] = routes
+            route_stops = [stop for stop in stop_list if _route_key(stop) in routes]
+            stop_metadata = {_stop_key(stop): stop for stop in route_stops}
+            result = rows_by_route[route_code]
+            for row in eta:
+                key = _route_key(row)
+                if key not in routes:
+                    continue
+                meta = stop_metadata.get(_stop_key(row), {})
+                arrival = meta | row
+                if meta:
+                    arrival["StopName"] = (meta.get("StopName") or {}) | (row.get("StopName") or {})
+                meta_entry = routes[key]
+                arrival["DestinationStopName"] = row.get("DestinationStopName") or meta_entry.get(
+                    "destination", {}
+                )
+                arrival["_headsign"] = meta_entry.get("headsign", {})
+                arrival["RouteName"] = row.get("RouteName") or meta_entry.get("route_name", {})
+                arrival["SubRouteName"] = row.get("SubRouteName") or meta_entry.get(
+                    "sub_route_name", {}
+                )
+                result.append(arrival)
+
+            live_stops = {_stop_key(row) for row in result}
+            for stop in route_stops:
+                if _stop_key(stop) in live_stops:
+                    continue
+                meta_entry = routes[_route_key(stop)]
+                result.append(
+                    stop
+                    | {
+                        "RouteName": meta_entry.get("route_name", {}),
+                        "SubRouteName": meta_entry.get("sub_route_name", {}),
+                        "DestinationStopName": meta_entry.get("destination", {}),
+                        "_headsign": meta_entry.get("headsign", {}),
+                    }
+                )
+        return rows_by_route, routes_by_code
 
     async def get_youbike_feeds(self) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         """Fetch Hsinchu YouBike station definitions and live availability."""
