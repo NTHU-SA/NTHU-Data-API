@@ -22,20 +22,15 @@ from data_api.domain.transport.catalog import (
 )
 from data_api.domain.transport.tdx import TdxClient
 from data_api.models.transport import (
-    TDX_ATTRIBUTION_NOTE,
-    TDX_SOURCE,
     BusArrivalStatus,
     CityBusArrival,
-    CityBusArrivalsResponse,
     CityBusStop,
     CityBusStopArrivals,
-    CoachArrivalsResponse,
     CoachDirectionArrivals,
     CoachRoute,
     CoachStopArrival,
     YouBikeServiceStatus,
     YouBikeStation,
-    YouBikeStationsResponse,
     YouBikeStationStatus,
 )
 
@@ -190,7 +185,7 @@ class TransportService:
         self,
         stop: CityBusStop | None = None,
         route: str | None = None,
-    ) -> CityBusArrivalsResponse:
+    ) -> list[CityBusStopArrivals]:
         """Get real-time Hsinchu City Bus arrivals at curated NTHU stops."""
         self._require_enabled()
         now = self._now()
@@ -229,11 +224,7 @@ class TransportService:
                 )
             )
 
-        return CityBusArrivalsResponse(
-            source=TDX_SOURCE,
-            note=TDX_ATTRIBUTION_NOTE,
-            stops=stop_results,
-        )
+        return stop_results
 
     def _build_city_stop_entries(
         self,
@@ -318,13 +309,35 @@ class TransportService:
 
     async def get_coach_arrivals(
         self,
-        route: CoachRoute = CoachRoute.route_2011,
+        route: CoachRoute | None = None,
         direction: int | None = None,
         stop: str | None = None,
-    ) -> CoachArrivalsResponse:
+    ) -> list[CoachDirectionArrivals]:
         """Get real-time InterCity coach mainline arrivals in route stop order."""
         self._require_enabled()
         now = self._now()
+        selected_routes = (route,) if route is not None else tuple(CoachRoute)
+        results: list[CoachDirectionArrivals] = []
+        for selected_route in selected_routes:
+            results.extend(
+                await self._get_coach_route_arrivals(
+                    selected_route,
+                    direction=direction,
+                    stop=stop,
+                    now=now,
+                )
+            )
+        return results
+
+    async def _get_coach_route_arrivals(
+        self,
+        route: CoachRoute,
+        *,
+        direction: int | None,
+        stop: str | None,
+        now: datetime,
+    ) -> list[CoachDirectionArrivals]:
+        """Get all direction results for one InterCity coach route."""
         rows, route_meta = await self.tdx.get_coach_rows(route.value)
         stop_filter = _clean_text(stop).casefold() if _clean_text(stop) else None
 
@@ -428,17 +441,12 @@ class TransportService:
                 )
             )
 
-        return CoachArrivalsResponse(
-            source=TDX_SOURCE,
-            note=TDX_ATTRIBUTION_NOTE,
-            route=route,
-            directions=direction_results,
-        )
+        return direction_results
 
     async def get_youbike_stations(
         self,
         station: YouBikeStation | None = None,
-    ) -> YouBikeStationsResponse:
+    ) -> list[YouBikeStationStatus]:
         """Get real-time YouBike 2.0 / 2.0E availability at curated NTHU stations."""
         self._require_enabled()
         now = self._now()
@@ -459,7 +467,6 @@ class TransportService:
 
         selected = (YOUBIKE_STOP_MAP[station],) if station is not None else YOUBIKE_STOPS
         items: list[YouBikeStationStatus] = []
-        valid_stamps: list[datetime] = []
 
         for stop_def in selected:
             st_row = station_by_name.get(stop_def.tdx_name, {})
@@ -490,8 +497,6 @@ class TransportService:
                 status = YouBikeServiceStatus.stale
             elif fresh and service_status in {0, 2}:
                 status = YouBikeServiceStatus.offline
-                assert stamp is not None
-                valid_stamps.append(stamp)
             elif fresh and service_status == 1:
                 raw_rent = av_row.get("AvailableRentBikes")
                 raw_ret = av_row.get("AvailableReturnBikes")
@@ -512,8 +517,6 @@ class TransportService:
                             general_bikes = gen
                         if type(elec) is int and elec >= 0:
                             electric_bikes = elec
-                    assert stamp is not None
-                    valid_stamps.append(stamp)
 
             items.append(
                 YouBikeStationStatus(
@@ -542,12 +545,7 @@ class TransportService:
                 )
             )
 
-        return YouBikeStationsResponse(
-            source=TDX_SOURCE,
-            note=TDX_ATTRIBUTION_NOTE,
-            updated_at=min(valid_stamps) if valid_stamps else None,
-            stations=items,
-        )
+        return items
 
 
 transport_service = TransportService()

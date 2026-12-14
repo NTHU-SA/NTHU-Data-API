@@ -195,10 +195,7 @@ class CityBusStopArrivalsResult(TypedDict):
     arrivals: list[CityBusArrivalResult]
 
 
-class CityBusResult(TypedDict):
-    source: str
-    note: str
-    stops: list[CityBusStopArrivalsResult]
+CityBusResult = list[CityBusStopArrivalsResult]
 
 
 class CoachStopArrivalResult(TypedDict):
@@ -228,11 +225,7 @@ class CoachDirectionArrivalsResult(TypedDict):
     stops: list[CoachStopArrivalResult]
 
 
-class CoachResult(TypedDict):
-    source: str
-    note: str
-    route: str
-    directions: list[CoachDirectionArrivalsResult]
+CoachResult = list[CoachDirectionArrivalsResult]
 
 
 PublicTransitResult = CityBusResult | CoachResult
@@ -259,8 +252,4 @@ class YouBikeStationResult(TypedDict):
     is_fresh: bool
 
 
-class YouBikeResult(TypedDict):
-    source: str
-    note: str
-    updated_at: str | None
-    stations: list[YouBikeStationResult]
+YouBikeResult = list[YouBikeStationResult]

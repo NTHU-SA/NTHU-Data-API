@@ -5,20 +5,17 @@ from enum import Enum
 
 from pydantic import BaseModel, Field
 
-TDX_SOURCE = "TDX"
-TDX_ATTRIBUTION_NOTE = "資料來源：交通部 TDX 運輸資料流通服務平臺（快取 60 秒）。"
-
 
 class CityBusStop(str, Enum):
     """Curated Hsinchu city bus stops around NTHU."""
 
-    north = "north"
-    general2 = "general2"
-    humanities = "humanities"
-    tsmc = "tsmc"
-    nthu = "nthu"
-    nanda = "nanda"
-    station = "station"
+    north = "北校門"
+    general2 = "第二綜合大樓"
+    humanities = "生科館(人社院)"
+    tsmc = "台積館"
+    nthu = "清華大學"
+    nanda = "清大南大校區"
+    station = "新竹轉運站"
 
 
 class CoachRoute(str, Enum):
@@ -34,13 +31,13 @@ class CoachRoute(str, Enum):
 class YouBikeStation(str, Enum):
     """Curated YouBike 2.0 stations on and adjacent to NTHU."""
 
-    north = "north"
-    snackbar = "snackbar"
-    delta = "delta"
-    nanda = "nanda"
-    night_market = "night_market"
-    chituqi = "chituqi"
-    xiangong = "xiangong"
+    north = "清華大學(北校門)"
+    snackbar = "清華大學(小吃部)"
+    delta = "清華大學(台達館)"
+    nanda = "清華大學(南大校區)"
+    night_market = "清大夜市"
+    chituqi = "赤土崎公園"
+    xiangong = "仙宮公園"
 
 
 class BusArrivalStatus(str, Enum):
@@ -92,19 +89,11 @@ class CityBusArrival(BaseModel):
 class CityBusStopArrivals(BaseModel):
     """Grouped city bus arrivals for a curated NTHU stop."""
 
-    stop_id: CityBusStop = Field(..., description="站點代碼")
+    stop_id: CityBusStop = Field(..., description="站點中文名稱")
     stop_name: str = Field(..., description="站點中文名稱")
     stop_name_en: str = Field(..., description="站點英文名稱")
     source_updated_at: datetime | None = Field(None, description="此站有效資料中最早的來源更新時間")
     arrivals: list[CityBusArrival] = Field(default_factory=list, description="即時到站列表")
-
-
-class CityBusArrivalsResponse(BaseModel):
-    """Response payload for Hsinchu city bus arrivals."""
-
-    source: str = Field(TDX_SOURCE, description="資料來源識別")
-    note: str = Field(TDX_ATTRIBUTION_NOTE, description="資料來源與快取說明")
-    stops: list[CityBusStopArrivals] = Field(default_factory=list, description="各站點即時到站資訊")
 
 
 class CoachStopArrival(BaseModel):
@@ -142,21 +131,10 @@ class CoachDirectionArrivals(BaseModel):
     )
 
 
-class CoachArrivalsResponse(BaseModel):
-    """Response payload for InterCity coach arrivals."""
-
-    source: str = Field(TDX_SOURCE, description="資料來源識別")
-    note: str = Field(TDX_ATTRIBUTION_NOTE, description="資料來源與快取說明")
-    route: CoachRoute = Field(..., description="查詢的客運路線代碼")
-    directions: list[CoachDirectionArrivals] = Field(
-        default_factory=list, description="各行駛方向站點到站資訊"
-    )
-
-
 class YouBikeStationStatus(BaseModel):
     """Real-time YouBike 2.0 / 2.0E availability at an NTHU station."""
 
-    station_id: YouBikeStation = Field(..., description="站點代碼")
+    station_id: YouBikeStation = Field(..., description="場站中文名稱")
     station_uid: str | None = Field(None, description="TDX 場站唯一識別碼")
     name: str = Field(..., description="場站中文名稱")
     short_name: str = Field(..., description="場站簡稱")
@@ -174,14 +152,3 @@ class YouBikeStationStatus(BaseModel):
     electric_bikes: int | None = Field(None, description="可借 YouBike 2.0E 電輔車數量")
     source_updated_at: datetime | None = Field(None, description="TDX 來源更新時間")
     is_fresh: bool = Field(False, description="來源資料是否在 5 分鐘有效時效內")
-
-
-class YouBikeStationsResponse(BaseModel):
-    """Response payload for NTHU YouBike station availability."""
-
-    source: str = Field(TDX_SOURCE, description="資料來源識別")
-    note: str = Field(TDX_ATTRIBUTION_NOTE, description="資料來源與快取說明")
-    updated_at: datetime | None = Field(None, description="有效場站中最早的來源更新時間")
-    stations: list[YouBikeStationStatus] = Field(
-        default_factory=list, description="各場站即時車位資訊"
-    )

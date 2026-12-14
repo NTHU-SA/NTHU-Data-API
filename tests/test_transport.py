@@ -27,8 +27,6 @@ from data_api.domain.transport.tdx import TdxClient
 from data_api.mcp.server import mcp
 from data_api.mcp.tools.transport import _get_public_transit, _get_youbike_status
 from data_api.models.transport import (
-    TDX_ATTRIBUTION_NOTE,
-    TDX_SOURCE,
     BusArrivalStatus,
     CityBusStop,
     CoachRoute,
@@ -451,14 +449,12 @@ async def test_city_buses_combined_filter_83a_inbound_aging_and_links(tdx_env, m
         resp = await rest.get("/transport/city-buses")
         assert resp.status_code == 200
         payload = resp.json()
-        assert payload["source"] == TDX_SOURCE
-        assert payload["note"] == TDX_ATTRIBUTION_NOTE
-        assert len(payload["stops"]) == len(CITY_STOPS)
+        assert len(payload) == len(CITY_STOPS)
         assert len(captured_filters) == 1
         for stop_name in ALL_CITY_TDX_STOP_NAMES:
             assert f"StopName/Zh_tw eq '{stop_name}'" in captured_filters[0]
 
-        north = next(s for s in payload["stops"] if s["stop_id"] == "north")
+        north = next(s for s in payload if s["stop_id"] == "北校門")
         assert len(north["arrivals"]) == 1
         a83 = north["arrivals"][0]
         assert a83["sub_route_name"] == "83A"
@@ -469,7 +465,7 @@ async def test_city_buses_combined_filter_83a_inbound_aging_and_links(tdx_env, m
         assert a83["estimate_minutes"] == 3
         assert a83["tracking_url"].endswith("507959224FCF2F028BB5E646DF28B6BB")
 
-        nthu = next(s for s in payload["stops"] if s["stop_id"] == "nthu")
+        nthu = next(s for s in payload if s["stop_id"] == "清華大學")
         assert [a["sub_route_name"] for a in nthu["arrivals"]] == ["182", "182", "先導公車"]
         assert nthu["arrivals"][0]["estimate_seconds"] == 45
         assert nthu["arrivals"][0]["estimate_minutes"] == 1
@@ -481,10 +477,10 @@ async def test_city_buses_combined_filter_83a_inbound_aging_and_links(tdx_env, m
         # 30 seconds later (cache hit, no extra TDX call): countdown ages dynamically
         tdx_env.return_value = 30.0
         transport_service._now = lambda: now + timedelta(seconds=30)
-        aged_resp = await rest.get("/transport/city-buses?stop=north&route=83a")
+        aged_resp = await rest.get("/transport/city-buses?stop=北校門&route=83a")
         assert aged_resp.status_code == 200
         assert len(captured_filters) == 1
-        aged_north = aged_resp.json()["stops"][0]["arrivals"][0]
+        aged_north = aged_resp.json()[0]["arrivals"][0]
         assert aged_north["estimate_seconds"] == 100
         assert aged_north["estimate_minutes"] == 2
 
@@ -513,8 +509,8 @@ async def test_city_directory_outage_degrades_gracefully_while_coach_blocks(tdx_
 
     mock_upstream(handler)
     city = await transport_service.get_city_bus_arrivals(stop=CityBusStop.north)
-    assert city.stops[0].arrivals[0].status == BusArrivalStatus.no_service
-    assert city.stops[0].arrivals[0].destination is None
+    assert city[0].arrivals[0].status == BusArrivalStatus.no_service
+    assert city[0].arrivals[0].destination is None
 
     with pytest.raises(UpstreamException):
         await transport_service.get_coach_arrivals(route=CoachRoute.route_2011)
@@ -570,7 +566,7 @@ async def test_arrival_edge_cases_next_bus_staleness_and_negative_remaining():
     client.get_city_bus_rows = AsyncMock(return_value=rows)  # type: ignore[method-assign]
     svc = TransportService(tdx=client, enabled=True, now_fn=lambda: now)
     res = await svc.get_city_bus_arrivals(stop=CityBusStop.north)
-    by_uid = {item.sub_route_uid: item for item in res.stops[0].arrivals}
+    by_uid = {item.sub_route_uid: item for item in res[0].arrivals}
     assert by_uid["S0"].estimate_seconds == 20
     assert by_uid["S0"].estimate_minutes == 1
     assert by_uid["S1"].estimate_seconds == 0
@@ -587,9 +583,13 @@ async def test_arrival_edge_cases_next_bus_staleness_and_negative_remaining():
 
 
 async def test_coach_mainline_filtering_stop_order_whitespace_and_routes(tdx_env, mock_upstream):
+    queried_routes: set[str] = set()
+
     def handler(request):
         if request.url.path.endswith("/token"):
             return httpx.Response(200, json={"access_token": "tok", "expires_in": 300})
+        if "/InterCity/" in request.url.path:
+            queried_routes.add(request.url.path.rsplit("/", 1)[-1])
         if request.url.path.endswith("/Bus/Route/InterCity/2011"):
             return httpx.Response(
                 200,
@@ -715,7 +715,7 @@ async def test_coach_mainline_filtering_stop_order_whitespace_and_routes(tdx_env
                     },
                 ],
             )
-        if "/InterCity/1822" in request.url.path:
+        if "/InterCity/" in request.url.path:
             return httpx.Response(200, json=[])
         return httpx.Response(404)
 
@@ -726,10 +726,10 @@ async def test_coach_mainline_filtering_stop_order_whitespace_and_routes(tdx_env
         resp = await rest.get("/transport/coaches")
         assert resp.status_code == 200
         data = resp.json()
-        assert data["source"] == TDX_SOURCE
-        assert data["route"] == "2011"
-        assert [d["direction"] for d in data["directions"]] == [0, 1]
-        d1 = data["directions"][1]
+        assert [d["route_id"] for d in data] == ["2011", "2011"]
+        assert [d["direction"] for d in data] == [0, 1]
+        assert queried_routes == {route.value for route in CoachRoute}
+        d1 = data[1]
         assert d1["destination"] == "臺北轉運站"
         assert d1["headsign"] == "新竹轉運站→臺北市"
         assert [s["stop_name"] for s in d1["stops"]] == ["新竹轉運站", "清華大學", "臺北轉運站"]
@@ -740,13 +740,13 @@ async def test_coach_mainline_filtering_stop_order_whitespace_and_routes(tdx_env
 
         filtered = await rest.get("/transport/coaches?route=2011&direction=1&stop=tsing%20hua")
         assert filtered.status_code == 200
-        assert len(filtered.json()["directions"]) == 1
-        assert [s["stop_name"] for s in filtered.json()["directions"][0]["stops"]] == ["清華大學"]
+        assert len(filtered.json()) == 1
+        assert [s["stop_name"] for s in filtered.json()[0]["stops"]] == ["清華大學"]
 
         # Alternate curated coach route is accepted
         alt = await rest.get("/transport/coaches?route=1822")
         assert alt.status_code == 200
-        assert alt.json()["route"] == "1822"
+        assert alt.json() == []
 
         # Unsupported route returns 422
         assert (await rest.get("/transport/coaches?route=9999")).status_code == 422
@@ -834,26 +834,23 @@ async def test_youbike_7_stations_zero_counts_details_offline_stale_and_unavaila
         resp = await rest.get("/transport/youbike")
         assert resp.status_code == 200
         body = resp.json()
-        assert body["source"] == TDX_SOURCE
-        assert body["note"] == TDX_ATTRIBUTION_NOTE
-        assert len(body["stations"]) == 7
-        by_id = {s["station_id"]: s for s in body["stations"]}
+        assert len(body) == 7
+        by_id = {s["station_id"]: s for s in body}
 
-        assert by_id["north"]["status"] == YouBikeServiceStatus.live
-        assert by_id["north"]["available_rent_bikes"] == 0
-        assert by_id["north"]["general_bikes"] == 0
-        assert by_id["north"]["electric_bikes"] == 0
-        assert by_id["north"]["capacity"] == 80
-        assert by_id["snackbar"]["status"] == YouBikeServiceStatus.offline
-        assert by_id["delta"]["status"] == YouBikeServiceStatus.stale
-        assert by_id["nanda"]["status"] == YouBikeServiceStatus.unavailable
-        assert by_id["night_market"]["general_bikes"] == 4
-        assert by_id["night_market"]["electric_bikes"] == 3
-        assert body["updated_at"] == (now - timedelta(seconds=20)).isoformat()
+        assert by_id["清華大學(北校門)"]["status"] == YouBikeServiceStatus.live
+        assert by_id["清華大學(北校門)"]["available_rent_bikes"] == 0
+        assert by_id["清華大學(北校門)"]["general_bikes"] == 0
+        assert by_id["清華大學(北校門)"]["electric_bikes"] == 0
+        assert by_id["清華大學(北校門)"]["capacity"] == 80
+        assert by_id["清華大學(小吃部)"]["status"] == YouBikeServiceStatus.offline
+        assert by_id["清華大學(台達館)"]["status"] == YouBikeServiceStatus.stale
+        assert by_id["清華大學(南大校區)"]["status"] == YouBikeServiceStatus.unavailable
+        assert by_id["清大夜市"]["general_bikes"] == 4
+        assert by_id["清大夜市"]["electric_bikes"] == 3
 
-        single = await rest.get("/transport/youbike?station=night_market")
+        single = await rest.get("/transport/youbike?station=清大夜市")
         assert single.status_code == 200
-        assert [s["station_id"] for s in single.json()["stations"]] == ["night_market"]
+        assert [s["station_id"] for s in single.json()] == ["清大夜市"]
 
 
 async def test_mcp_transport_tools_success_and_validation(tdx_env, mock_upstream):
@@ -882,22 +879,21 @@ async def test_mcp_transport_tools_success_and_validation(tdx_env, mock_upstream
 
     mock_upstream(handler)
     city_res = await _get_public_transit(mode="city_bus", stop=CityBusStop.north)
-    assert city_res["source"] == TDX_SOURCE
-    assert [s["stop_id"] for s in city_res["stops"]] == ["north"]
+    assert [s["stop_id"] for s in city_res] == ["北校門"]
 
     coach_res = await _get_public_transit(mode="coach", route="1250")
-    assert coach_res["route"] == "1250"
+    assert coach_res == []
 
     bike_res = await _get_youbike_status(station=YouBikeStation.chituqi)
-    assert bike_res["stations"][0]["available_rent_bikes"] == 3
+    assert bike_res[0]["available_rent_bikes"] == 3
 
     with pytest.raises(ToolError, match="Unsupported coach route"):
         await _get_public_transit(mode="coach", route="9999")
 
     async with Client(mcp) as client:
-        call = await client.call_tool("get_youbike_status", {"station": "chituqi"})
+        call = await client.call_tool("get_youbike_status", {"station": "赤土崎公園"})
         assert not call.is_error
-        assert call.data["stations"][0]["station_id"] == "chituqi"
+        assert call.data[0]["station_id"] == "赤土崎公園"
 
         bad = await client.call_tool(
             "get_public_transit",

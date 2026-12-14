@@ -23,7 +23,7 @@ async def _get_public_transit(
     """Query off-campus Hsinchu city bus or InterCity coach arrivals from TDX."""
     if mode == "coach":
         if route is None or not route.strip():
-            coach_route = CoachRoute.route_2011
+            coach_route = None
         else:
             try:
                 coach_route = CoachRoute(route.strip())
@@ -43,7 +43,7 @@ async def _get_public_transit(
                 direction=direction,
                 stop=coach_stop,
             )
-        return response.model_dump(mode="json")
+        return [item.model_dump(mode="json") for item in response]
 
 
 @validate_call
@@ -53,7 +53,7 @@ async def _get_youbike_status(
     """Query real-time YouBike 2.0 / 2.0E availability near NTHU from TDX."""
     with live_tool_errors():
         response = await get_runtime().transport.get_youbike_stations(station=station)
-        return response.model_dump(mode="json")
+        return [item.model_dump(mode="json") for item in response]
 
 
 @mcp.tool(
@@ -63,8 +63,9 @@ async def _get_youbike_status(
     "from Taiwan MOTC TDX (cached for 60 seconds). "
     "Use get_bus_schedule instead for NTHU on-campus shuttle bus timetables. "
     "Set mode='city_bus' for Hsinchu city buses (e.g. 83, 83A, 182, 72, 73, 先導公車) at NTHU stops "
-    "(north, general2, humanities, tsmc, nthu, nanda, station). "
-    "Set mode='coach' for InterCity coaches serving NTHU (2011, 1822, 9003, 1728, 1250; defaults to 2011).",
+    "(北校門, 第二綜合大樓, 生科館(人社院), 台積館, 清華大學, 清大南大校區, 新竹轉運站). "
+    "Set mode='coach' for InterCity coaches serving NTHU (2011, 1822, 9003, 1728, 1250; "
+    "omit route for all routes).",
 )
 async def get_public_transit(
     mode: Annotated[
@@ -75,7 +76,7 @@ async def get_public_transit(
     ] = "city_bus",
     stop: Annotated[
         CityBusStop | None,
-        Field(description="Curated city bus stop ID when mode='city_bus' (omit for all stops)"),
+        Field(description="Curated city bus stop Chinese name (omit for all stops)"),
     ] = None,
     route: Annotated[
         str | None,
@@ -96,7 +97,7 @@ async def get_public_transit(
         str | None,
         Field(description="Coach stop name substring filter when mode='coach'"),
     ] = None,
-) -> dict:
+) -> list[dict]:
     """Get live off-campus city bus and InterCity coach arrivals from TDX."""
     return await _get_public_transit(
         mode=mode,
@@ -111,14 +112,15 @@ async def get_public_transit(
     name="get_youbike_status",
     title="查詢清大 YouBike",
     description="Get live YouBike 2.0 and 2.0E bike and dock availability for stations on and "
-    "adjacent to NTHU (north, snackbar, delta, nanda, night_market, chituqi, xiangong) "
+    "adjacent to NTHU (清華大學(北校門), 清華大學(小吃部), 清華大學(台達館), 清華大學(南大校區), "
+    "清大夜市, 赤土崎公園, 仙宮公園) "
     "from Taiwan MOTC TDX (cached for 60 seconds).",
 )
 async def get_youbike_status(
     station: Annotated[
         YouBikeStation | None,
-        Field(description="Curated YouBike station ID (omit for all NTHU and adjacent stations)"),
+        Field(description="Curated YouBike station Chinese name (omit for all stations)"),
     ] = None,
-) -> dict:
+) -> list[dict]:
     """Get live YouBike availability for NTHU stations from TDX."""
     return await _get_youbike_status(station=station)

@@ -538,17 +538,24 @@ malformed values are rejected during argument validation, even for `day=current`
 ## Off-campus transport (TDX)
 
 Live off-campus transit and YouBike endpoints retrieve data from Taiwan MOTC
-**TDX** (`https://tdx.transportdata.tw`) and include `source: "TDX"` and an
-attribution `note` in every response. This feature is gated by `TDX_ENABLED`
-(default `false`) and requires `TDX_CLIENT_ID` and `TDX_CLIENT_SECRET`; when
-disabled or unconfigured, `/transport/*` returns HTTP **503** and the MCP tools
-return a tool error without affecting any other endpoints or `/ping`.
+**TDX** (`https://tdx.transportdata.tw`). Responses are direct arrays: query
+parameters only filter the array, and omitted parameters return all curated
+results. This feature is gated by `TDX_ENABLED` (default `false`) and requires
+`TDX_CLIENT_ID` and `TDX_CLIENT_SECRET`; when disabled or unconfigured,
+`/transport/*` returns HTTP **503** and the MCP tools return a tool error without
+affecting any other endpoints or `/ping`.
 
 | Endpoint | Purpose | Query parameters |
 | --- | --- | --- |
-| `GET /transport/city-buses` | Hsinchu City Bus live arrivals at curated NTHU stops | `stop` (`north`, `general2`, `humanities`, `tsmc`, `nthu`, `nanda`, `station`), `route` |
-| `GET /transport/coaches` | Mainline InterCity coach stop arrivals along route order | `route` (`2011`, `1822`, `9003`, `1728`, `1250`; default `2011`), `direction` (`0` or `1`), `stop` |
-| `GET /transport/youbike` | YouBike 2.0 / 2.0E availability on and near NTHU | `station` (`north`, `snackbar`, `delta`, `nanda`, `night_market`, `chituqi`, `xiangong`) |
+| `GET /transport/city-buses` | Hsinchu City Bus live arrivals at curated NTHU stops | `stop` (中文站名), `route` |
+| `GET /transport/coaches` | Mainline InterCity coach stop arrivals along route order | `route` (`2011`, `1822`, `9003`, `1728`, `1250`), `direction` (`0` or `1`), `stop` |
+| `GET /transport/youbike` | YouBike 2.0 / 2.0E availability on and near NTHU | `station` (中文站名) |
+
+City-bus `stop` accepts `北校門`, `第二綜合大樓`, `生科館(人社院)`, `台積館`,
+`清華大學`, `清大南大校區`, and `新竹轉運站`. YouBike `station` accepts
+`清華大學(北校門)`, `清華大學(小吃部)`, `清華大學(台達館)`,
+`清華大學(南大校區)`, `清大夜市`, `赤土崎公園`, and `仙宮公園`. Omitting
+coach `route` returns all five supported routes.
 
 ### TDX caching and freshness
 
@@ -563,7 +570,8 @@ City Bus live tracker URLs (`tracking_url`).
 
 - `get_public_transit(mode="city_bus", stop=None, route=None, direction=None, coach_stop=None)`:
   Queries live Hsinchu city buses (`mode="city_bus"`) or InterCity coach mainlines
-  (`mode="coach"`). Use `get_bus_schedule` instead for on-campus shuttle timetables.
+  (`mode="coach"`). It returns the same direct arrays as REST. Use `get_bus_schedule`
+  instead for on-campus shuttle timetables.
 - `get_youbike_status(station=None)`:
   Queries live YouBike 2.0 and 2.0E availability across the 7 curated NTHU and
   adjacent stations, preserving zero bike/dock counts and distinguishing `live`,
