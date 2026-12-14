@@ -268,9 +268,24 @@ async def test_empty_bulk_feeds_are_shared_and_only_live_data_expires_after_a_mi
         for path, count in calls.items():
             assert count == (2 if "EstimatedTimeOfArrival" in path else 1)
 
-        clock.return_value = 3600.0
-        await query()
-        assert calls.total() == 12
+
+async def test_all_transport_directories_expire_at_four_hours():
+    clock = Mock(return_value=0.0)
+    calls = Counter()
+
+    async def reply(request):
+        calls[request.url.path] += 1
+        return httpx.Response(200, json=[])
+
+    directories = (Feed.CITY_ROUTES, Feed.COACH_ROUTES, Feed.COACH_STOPS, Feed.BIKE_STATIONS)
+    client = make_client(reply, clock=clock)
+    async with client.client:
+        for instant, expected in [(0, 1), (3600, 1), (14399.99, 1), (14400, 2)]:
+            clock.return_value = instant
+            for feed in directories:
+                await client._get(feed)
+            assert len(calls) == len(directories)
+            assert set(calls.values()) == {expected}
 
 
 async def test_quota_is_rolling_and_does_not_queue_or_charge_hits(monkeypatch):
@@ -359,6 +374,51 @@ async def test_tdx_429_blocks_new_fetches_but_preserves_cached_feeds(headers, de
         stations, counts = await client.get_youbike_feeds()
         assert stations == counts == [{"StationUID": "1"}]
         assert calls == {"Station": 1, "Availability": 2}
+
+
+async def test_token_429_sets_cooldown_before_releasing_token_lock():
+    calls = 0
+
+    async def handler(request):
+        nonlocal calls
+        calls += 1
+        await asyncio.sleep(0)  # Let the second caller queue on the token lock.
+        return httpx.Response(429, headers={"Retry-After": "12"})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+        client = TdxClient(client=http, client_id="cid", client_secret="csecret")
+        results = await asyncio.gather(
+            client._token(http), client._token(http), return_exceptions=True
+        )
+        assert all(isinstance(result, UpstreamBusyException) for result in results)
+        assert calls == 1
+
+
+async def test_oauth_rate_limit_is_shared_by_rest_and_mcp(tdx_env, mock_upstream):
+    methods = []
+
+    def handler(request):
+        methods.append(request.method)
+        if len(methods) == 1:
+            return httpx.Response(429, headers={"Retry-After": "12"}, text="private error")
+        if request.method == "POST":
+            return httpx.Response(200, json={"access_token": "tok", "expires_in": 300})
+        return httpx.Response(200, json=[])
+
+    mock_upstream(handler)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as rest:
+        response = await rest.get("/transport/youbike")
+        assert response.status_code == 503
+        assert response.json() == {"detail": "伺服器忙碌中，請稍後再試"}
+        tdx_env.return_value = 11.99
+        with pytest.raises(ToolError, match="伺服器忙碌中"):
+            await _get_public_transit(mode="coach")
+        assert methods == ["POST"]
+        tdx_env.return_value = 12
+        assert (await rest.get("/transport/youbike")).status_code == 200
+        assert methods == ["POST", "POST", "GET", "GET"]
 
 
 def test_transport_openapi_keeps_deployment_settings_private():

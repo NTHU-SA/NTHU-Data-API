@@ -26,7 +26,7 @@ from data_api.domain.transport.rows import (
     Row,
     city_arrivals,
     coach_arrivals,
-    validate_row,
+    validate_rows,
 )
 from data_api.models.transport import CoachRoute
 
@@ -38,7 +38,7 @@ API_URL = f"{HOST}/api/basic/v2"
 FETCH_TIMEOUT_SECONDS = 5.0
 HTTP_TIMEOUT_SECONDS = 3.0
 TOKEN_REFRESH_MARGIN_SECONDS = 30
-DIRECTORY_TTL_SECONDS = 3600
+DIRECTORY_TTL_SECONDS = 4 * 60 * 60
 REQUEST_LIMIT = 5
 WINDOW_SECONDS = 60
 
@@ -119,6 +119,18 @@ class TdxClient:
     def has_credentials(self) -> bool:
         return bool(self._get_client_id() and self._get_client_secret())
 
+    def _check_response(self, response: httpx.Response) -> None:
+        """Apply the same cooldown to OAuth and data requests before releasing any locks."""
+        if response.status_code == 429:
+            retry = response.headers.get("Retry-After", "").strip()
+            delay = WINDOW_SECONDS
+            if retry.isascii() and retry.isdigit() and len(retry) <= 9:
+                delay = int(retry)
+            now = self._clock()
+            self._blocked_until = max(self._blocked_until or now, now + delay)
+            raise UpstreamBusyException
+        response.raise_for_status()
+
     async def _token(self, http: httpx.AsyncClient) -> str:
         async with self._token_lock:
             if self._token_entry is not None and self._clock() < self._token_entry[1]:
@@ -138,7 +150,7 @@ class TdxClient:
                 },
                 timeout=HTTP_TIMEOUT_SECONDS,
             )
-            response.raise_for_status()
+            self._check_response(response)
             data = response.json()
             if not isinstance(data, dict):
                 raise UpstreamResponseException("Invalid TDX token response")
@@ -218,29 +230,14 @@ class TdxClient:
                 status = response.status_code
                 if status == 401 and self._token_entry and self._token_entry[0] == token:
                     self._token_entry = None
-                response.raise_for_status()
-                rows = response.json()
-                if not isinstance(rows, list):
-                    raise UpstreamResponseException("Invalid TDX response payload")
-                for row in rows:
-                    validate_row(row)
-                return rows
+                self._check_response(response)
+                return validate_rows(response.json())
         except (TimeoutError, httpx.TimeoutException) as error:
             raise UpstreamTimeoutException("Live upstream request timed out") from error
         except ValueError as error:
             raise UpstreamResponseException("Live upstream response could not be parsed") from error
         except httpx.HTTPStatusError as error:
             status = error.response.status_code
-            if status == 429:
-                retry = error.response.headers.get("Retry-After", "").strip()
-                delay = (
-                    int(retry)
-                    if retry.isascii() and retry.isdigit() and len(retry) <= 9
-                    else WINDOW_SECONDS
-                )
-                now = self._clock()
-                self._blocked_until = max(self._blocked_until or now, now + delay)
-                raise UpstreamBusyException from error
             raise UpstreamException("Live upstream request failed") from error
         except httpx.RequestError as error:
             raise UpstreamException("Live upstream request failed") from error

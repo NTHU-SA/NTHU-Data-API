@@ -563,8 +563,8 @@ coaches cover all five routes, and YouBike covers Hsinchu City. Filters apply
 locally. Concurrent queries for the same feed share one fetch.
 
 Arrival estimates and bike availability are cached for **60 seconds** by default.
-Route directories, stop order and bike station definitions are cached for **one
-hour**. A cold start can require seven TDX data requests across all three modes.
+Route directories, stop order and bike station definitions are cached for **4 hours**.
+A cold start can require seven TDX data requests across all three modes.
 Once those directories are cached, refreshing all three modes takes three requests.
 
 Each instance allows five TDX data requests per rolling minute. Cached results
