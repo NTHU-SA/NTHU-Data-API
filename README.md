@@ -130,14 +130,6 @@ for providing code quality metrics.
 
 ## Changelog
 
-- **3.0.0**：改善 MCP 工具設計與資料維護性，強化資料更新、快取與錯誤處理的穩定度，並精簡整併 API 端點。擴充校園與圖書館行事曆資料，採用標準化課程欄位，支援 REST 與 MCP 指定學期查詢；介面調整請見 [3.0 遷移說明](docs/migration-3.0.md)。
+- **[v3.0.0](https://github.com/NTHU-SA/NTHU-Data-API/releases/tag/v3.0.0)**：改善 MCP 工具設計與資料維護性，強化資料更新、快取與錯誤處理的穩定度，並精簡整併 API 端點。擴充校園與圖書館行事曆資料，採用標準化課程欄位，支援 REST 與 MCP 指定學期查詢；介面調整請見 [3.0 遷移說明](docs/migration-3.0.md)。
 
   Improves MCP design, data maintainability and refresh/cache/error handling; consolidates API endpoints, expands campus/library calendars, and adds normalized courses with semester selection in REST and MCP. See the [3.0 migration guide](docs/migration-3.0.md) for interface changes.
-
-- **2.0.0**：新增 MCP 介面，讓 AI 助理也能查詢校園資訊；主要資料改用 Data Scraper 提供的 JSON，將資料爬取與 API 服務分離，提升可維護性。
-
-  Adds MCP for AI assistants and moves most data to Data Scraper JSON, separating scraping from API delivery for easier maintenance.
-
-- **1.0.0**：推出校園資料 REST API，由 API 端即時爬取來源資料並進行處理，提供課程、公車、餐飲與用電等資訊查詢。
-
-  Introduces the campus REST API, with API-side live scraping and processing for courses, buses, dining and electricity information.

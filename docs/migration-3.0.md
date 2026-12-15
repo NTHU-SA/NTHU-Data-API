@@ -5,9 +5,9 @@
 Use this guide to update existing REST and MCP clients. For current query
 examples and response rules, use the [API guide](api-guide.md).
 
-**3.0.0 is being prepared and includes breaking course changes.** The unreleased
-contracts may be updated before the first stable tag. After publication, the
-ordinary [major-version compatibility policy](api-guide.md#version-policy-and-30-migration)
+**3.0.0 introduced breaking course changes.** Existing clients should follow this
+guide before upgrading. The ordinary
+[major-version compatibility policy](api-guide.md#version-policy-and-30-migration)
 applies.
 
 ## Contents
@@ -127,7 +127,7 @@ while retaining its nested Department array and full-directory behavior for an
 omitted or empty query. See [directory queries](api-guide.md#directory-queries)
 and [location queries](api-guide.md#location-queries) for current response rules.
 
-**Unreleased 3.0 MCP breaking change:** `find_dining(check_open=...)` no longer
+**MCP breaking change:** `find_dining(check_open=...)` no longer
 returns `{schedule, open_restaurants}` or applies a global 20-restaurant limit.
 Read `buildings[].restaurants` instead (or flatten locally); the requested
 schedule remains an input, not a top-level response field. Queries without

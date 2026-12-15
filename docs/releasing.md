@@ -19,7 +19,7 @@ an image, creating a GitHub Release, and deploying are separate operations.
 - [Prepare a version](#prepare-a-version)
 - [Prepare release notes](#prepare-release-notes)
 - [Configure the Cloud Build trigger in GCP](#configure-the-cloud-build-trigger-in-gcp)
-- [Publish the initial 3.0.0](#publish-the-initial-300)
+- [Publish a release](#publish-a-release)
 
 ## Version source and compatibility
 
@@ -36,16 +36,12 @@ without executing base-commit code. Removals, changed schemas/defaults/constrain
 and newly required inputs require a higher major version after publication, even
 if a baseline was regenerated. Optional additions and enum extensions are allowed.
 
-**Unreleased initial 3.0.0:** the course migration is part of 3.0.0, not 4.0.0.
-When both PR base and head are exactly 3.0.0, CI passes `--check-publication` to
-the release checker. It queries the exact `refs/tags/v3.0.0` ref in the fixed
-authoritative `NTHU-SA/NTHU-Data-API` remote with `git ls-remote --exit-code --refs`.
-Only a successful query establishing that the tag is absent permits same-version
-contract changes. A stable tag freezes the contract even without a GitHub Release
-page. Network/permission failures or unexpected output fail closed; missing local
-tags in a shallow checkout are not evidence. Without this explicit publication
-check, the ordinary strict major guard remains in effect. Other versions do not
-receive this initial-release exception. Version decreases always fail.
+The initial 3.0.0 contract migration remains recognized as 3.0.0, not 4.0.0.
+During the first publication window, CI checks whether `v3.0.0` is already
+published before allowing same-version contract changes. After publication, the
+stable tag freezes the contract even without a GitHub Release page.
+Network/permission failures or unexpected output fail closed. Version decreases
+always fail.
 
 The comparison is deliberately conservative: some safe schema changes may require
 manual redesign or a major release. It cannot identify behavioral changes hidden
@@ -172,17 +168,17 @@ tag overwrites in Artifact Registry. If an immutable tag already exists with
 different contents, investigate and prepare a new patch release; do not overwrite
 it. A tag regex validates naming, not commit review or main-branch ancestry.
 
-## Publish the initial 3.0.0
+## Publish a release
 
-Do not tag the feature branch. After confirming the GCP trigger configuration,
-merge and wait for successful checks. Fetch main and tags, inspect the exact
-release commit and verify it is on main. Ensure `v3.0.0` does not already exist
-locally or remotely. In a checkout of that reviewed main commit, run:
+Do not create a release tag from a feature branch. After merge and successful
+checks, fetch `main` and tags, inspect the exact release commit, and verify that
+it is on `main`. Ensure `vX.Y.Z` does not already exist locally or remotely,
+then run:
 
 ```sh
-uv run --locked python -m data_api.checks.release --tag v3.0.0
-git tag -a v3.0.0 -m "Release 3.0.0"
-git push origin v3.0.0
+uv run --locked python -m data_api.checks.release --tag vX.Y.Z
+git tag -a vX.Y.Z -m "Release X.Y.Z"
+git push origin vX.Y.Z
 ```
 
 Do not force-update a published tag. Follow Cloud Build through deployment,
@@ -190,5 +186,3 @@ verify the deployed image digest and discovery version, then
 publish GitHub Release notes linking the migration guide. Publishing those notes
 does not itself run this tag-triggered build. A successful image build alone does
 not confirm a production release.
-
-For subsequent releases follow the same procedure with the prepared version.
