@@ -65,9 +65,11 @@ class Runtime:
         if self.datasets.fetcher.client is not None:
             raise RuntimeError("Runtime lifespan already running")
         async with AsyncExitStack() as stack:
-            energy_client = await stack.enter_async_context(httpx.AsyncClient())
-            library_client = await stack.enter_async_context(httpx.AsyncClient(verify=ctx))
-            tdx_client = await stack.enter_async_context(httpx.AsyncClient(timeout=3.0))
+            energy_client = await stack.enter_async_context(httpx.AsyncClient(http2=True))
+            library_client = await stack.enter_async_context(
+                httpx.AsyncClient(http2=True, verify=ctx)
+            )
+            tdx_client = await stack.enter_async_context(httpx.AsyncClient(http2=True, timeout=3.0))
             self.energy.client = energy_client
             self.libraries.client = library_client
             self.transport.client = tdx_client

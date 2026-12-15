@@ -123,7 +123,7 @@ uv run --locked python infra/render_cloudrun.py \
   --commit-sha 0123456789abcdef \
   --build-id local-test \
   --trigger-name deploy-nthu-data-api \
-  --release-tag v3.3.1 \
+  --release-tag v3.4.0 \
   --log-level error \
   --runtime-sa nthu-data-api-runtime@nthusa-data-api.iam.gserviceaccount.com \
   --tdx-enabled false

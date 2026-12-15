@@ -11,6 +11,7 @@ import pytest
 from conftest import course_payload
 
 from data_api.api.schemas.ping import DatasetHealth, PingResponse
+from data_api.checks import published, smoke
 from data_api.checks.common import CheckFailure, fetch_json, report
 from data_api.checks.published import check_published
 from data_api.checks.smoke import ENDPOINTS, check_endpoints, check_smoke
@@ -259,6 +260,27 @@ def smoke_client(overrides=None):
         )
 
     return httpx.AsyncClient(transport=httpx.MockTransport(serve))
+
+
+async def test_external_check_runners_enable_http2(monkeypatch):
+    real_async_client = httpx.AsyncClient
+    calls = []
+
+    def create_async_client(*args, **kwargs):
+        calls.append(kwargs)
+        return real_async_client(*args, **kwargs)
+
+    async def no_failures(*args, **kwargs):
+        return []
+
+    monkeypatch.setattr(httpx, "AsyncClient", create_async_client)
+    monkeypatch.setattr(published, "check_published", no_failures)
+    monkeypatch.setattr(smoke, "check_smoke", no_failures)
+
+    assert await published.run("https://publisher.test", 15) == 0
+    assert calls[-1].get("http2") is True
+    assert await smoke.run("https://api.test", 15) == 0
+    assert calls[-1].get("http2") is True
 
 
 async def test_smoke_accepts_empty_feeds_and_unknown_versions():

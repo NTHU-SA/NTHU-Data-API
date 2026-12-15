@@ -142,7 +142,9 @@ async def check_smoke(client: httpx.AsyncClient, api_url: str) -> list[CheckFail
 
 
 async def run(api_url: str, request_timeout: float) -> int:
-    async with httpx.AsyncClient(timeout=request_timeout, follow_redirects=True) as client:
+    async with httpx.AsyncClient(
+        http2=True, timeout=request_timeout, follow_redirects=True
+    ) as client:
         return report(await check_smoke(client, api_url), "deployment-smoke")
 
 

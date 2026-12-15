@@ -13,6 +13,7 @@ from conftest import course_payload, make_course
 from data_api.api import api
 from data_api.core.config import PREFETCH_ENDPOINTS
 from data_api.core.exceptions import UpstreamException
+from data_api.core.upstream import live_client
 from data_api.data.nthudata import NTHUDataManager
 from data_api.domain.buses.query import resolve_bus_time
 from data_api.domain.buses.services import BusesService, PreparedBusData
@@ -217,6 +218,29 @@ async def test_runtime_closes_all_clients_on_startup_failure(monkeypatch):
     assert runtime.energy.client is None
     assert runtime.libraries.client is None
     assert runtime.transport.client is None
+
+
+async def test_http2_enabled_for_application_and_standalone_clients(monkeypatch):
+    real_async_client = httpx.AsyncClient
+    calls = []
+
+    def create_async_client(*args, **kwargs):
+        calls.append(kwargs)
+        return real_async_client(*args, **kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", create_async_client)
+    runtime = Runtime.create()
+    async with runtime.lifespan():
+        pass
+
+    assert len(calls) == 4
+    assert all(call.get("http2") is True for call in calls)
+
+    calls.clear()
+    async with live_client(None) as client:
+        assert not client.is_closed
+    assert len(calls) == 1
+    assert calls[0].get("http2") is True
 
 
 async def test_runtime_cannot_be_reentered_without_losing_live_clients():
