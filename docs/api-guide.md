@@ -45,7 +45,7 @@ upstream requests. The name and version match the FastAPI application metadata.
 ```json
 {
   "name": "NTHU Data API",
-  "version": "3.0.0",
+  "version": "3.3.1",
   "docs": "/docs",
   "openapi": "/openapi.json",
   "mcp": "/mcp"
@@ -93,10 +93,8 @@ must explicitly describe their impact. Removing an endpoint is still a breaking
 change even after deprecation; there is no promise that old clients keep working
 after a major upgrade.
 
-**3.0.0 is being prepared and includes breaking changes.** Endpoint replacements,
-course field mappings and MCP client changes are collected in the
-[3.0 migration guide](migration-3.0.md). The unreleased contracts may change before
-the first stable tag; after publication, the compatibility policy above applies.
+**3.0.0 introduced breaking changes.** Endpoint replacements, course field mappings
+and MCP client changes are collected in the [3.0 migration guide](migration-3.0.md).
 
 ## Query conventions
 
