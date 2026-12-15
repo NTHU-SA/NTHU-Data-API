@@ -20,7 +20,8 @@ from data_api.domain.transport.catalog import (
     CityStopDef,
     city_route_url,
 )
-from data_api.domain.transport.tdx import TdxClient
+from data_api.domain.transport.rows import RouteMetadata, Row
+from data_api.domain.transport.tdx import Feed, TdxClient
 from data_api.models.transport import (
     BusArrivalStatus,
     CityBusArrival,
@@ -177,15 +178,15 @@ class TransportService:
 
     def city_bus_fetched_at(self) -> datetime | None:
         """Return the shared city-bus cache capture time."""
-        return self.tdx.operation_fetched_at("city_eta")
+        return self.tdx.fetched_at(Feed.CITY_ETA)
 
     def coach_fetched_at(self) -> datetime | None:
         """Return the coach bulk ETA cache capture time."""
-        return self.tdx.operation_fetched_at("coach_eta")
+        return self.tdx.fetched_at(Feed.COACH_ETA)
 
     def youbike_fetched_at(self) -> datetime | None:
         """Return the shared YouBike availability cache capture time."""
-        return self.tdx.operation_fetched_at("bike_availability")
+        return self.tdx.fetched_at(Feed.BIKE_AVAILABILITY)
 
     def _require_enabled(self) -> None:
         if not self.enabled:
@@ -200,10 +201,10 @@ class TransportService:
     ) -> list[CityBusStopArrivals]:
         """Get real-time Hsinchu City Bus arrivals at curated NTHU stops."""
         self._require_enabled()
-        now = self._now()
         rows = await self.tdx.get_city_bus_rows(ALL_CITY_TDX_STOP_NAMES)
+        now = self._now()
         selected_stops = (CITY_STOP_MAP[stop],) if stop is not None else CITY_STOPS
-        route_filter = _clean_text(route).casefold() if _clean_text(route) else None
+        route_filter = (_clean_text(route) or "").casefold()
 
         stop_results: list[CityBusStopArrivals] = []
         for stop_def in selected_stops:
@@ -240,7 +241,7 @@ class TransportService:
 
     def _build_city_stop_entries(
         self,
-        rows: list[dict[str, Any]],
+        rows: list[Row],
         stop_def: CityStopDef,
         route_filter: str | None,
         now: datetime,
@@ -327,11 +328,11 @@ class TransportService:
     ) -> list[CoachDirectionArrivals]:
         """Get real-time InterCity coach mainline arrivals in route stop order."""
         self._require_enabled()
-        now = self._now()
         selected_routes = (route,) if route is not None else tuple(CoachRoute)
         rows_by_route, routes_by_code = await self.tdx.get_coach_rows_batch(
             tuple(item.value for item in selected_routes)
         )
+        now = self._now()
         results: list[CoachDirectionArrivals] = []
         for selected_route in selected_routes:
             results.extend(
@@ -349,15 +350,15 @@ class TransportService:
     def _build_coach_route_arrivals(
         self,
         route: CoachRoute,
-        rows: list[dict[str, Any]],
-        route_meta: dict[tuple[Any, Any, Any], dict[str, Any]],
+        rows: list[Row],
+        route_meta: RouteMetadata,
         *,
         direction: int | None,
         stop: str | None,
         now: datetime,
     ) -> list[CoachDirectionArrivals]:
         """Build all direction results for one prefetched InterCity coach route."""
-        stop_filter = _clean_text(stop).casefold() if _clean_text(stop) else None
+        stop_filter = (_clean_text(stop) or "").casefold()
 
         meta_by_dir: dict[int, dict[str, Any]] = {}
         for (_, _, dir_id), meta in route_meta.items():
@@ -467,9 +468,9 @@ class TransportService:
     ) -> list[YouBikeStationStatus]:
         """Get real-time YouBike 2.0 / 2.0E availability at curated NTHU stations."""
         self._require_enabled()
-        now = self._now()
         stations_raw, availability_raw = await self.tdx.get_youbike_feeds()
 
+        now = self._now()
         station_by_name: dict[str, dict[str, Any]] = {}
         for row in stations_raw:
             name_obj = row.get("StationName") or {}

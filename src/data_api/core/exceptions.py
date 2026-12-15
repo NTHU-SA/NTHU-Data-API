@@ -30,6 +30,13 @@ class UpstreamException(DataAPIException):
     detail = "Upstream service unavailable"
 
 
+class UpstreamBusyException(UpstreamException):
+    """The shared upstream quota is exhausted."""
+
+    status_code = 503
+    detail = "伺服器忙碌中，請稍後再試"
+
+
 class UpstreamTimeoutException(UpstreamException):
     """Raised when a live upstream request times out."""
 

@@ -43,6 +43,6 @@ OPTIONAL_LIVE_ERROR_RESPONSES = {
     **LIVE_ERROR_RESPONSES,
     503: {
         "model": ErrorResponse,
-        "description": "Optional live integration is disabled or not configured",
+        "description": "服務忙碌中或暫未開放，請稍後再試",
     },
 }
