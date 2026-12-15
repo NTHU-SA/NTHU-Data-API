@@ -23,7 +23,7 @@ async def live_client(
     if client is not None:
         yield client
     else:
-        async with httpx.AsyncClient(verify=verify) as owned:
+        async with httpx.AsyncClient(http2=True, verify=verify) as owned:
             yield owned
 
 

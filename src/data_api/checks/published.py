@@ -168,7 +168,9 @@ async def check_published(client: httpx.AsyncClient, data_url: str) -> list[Chec
 
 
 async def run(data_url: str, request_timeout: float) -> int:
-    async with httpx.AsyncClient(timeout=request_timeout, follow_redirects=True) as client:
+    async with httpx.AsyncClient(
+        http2=True, timeout=request_timeout, follow_redirects=True
+    ) as client:
         return report(await check_published(client, data_url), "published-data")
 
 
