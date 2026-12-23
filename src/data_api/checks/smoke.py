@@ -132,9 +132,11 @@ async def check_smoke(client: httpx.AsyncClient, api_url: str) -> list[CheckFail
         if (
             not health.ready
             or health.status == "unavailable"
-            or any(not dataset.usable for dataset in health.datasets.values())
+            or any(not health.datasets[path].usable for path in required)
         ):
-            raise CheckFailure(PING_PATH, "readiness", "one or more snapshots are unavailable")
+            raise CheckFailure(
+                PING_PATH, "readiness", "one or more required snapshots are unavailable"
+            )
     except CheckFailure as exc:
         failures.append(exc)
     failures.extend(await check_endpoints(client, api_url))

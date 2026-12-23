@@ -261,8 +261,11 @@ logging configuration when diagnosing dataset behavior.
 `GET /ping` and `HEAD /ping` inspect cached state only. Never fetch upstream,
 refresh snapshots or call other endpoints from these handlers. Keep both out of
 OpenAPI, preserve `Cache-Control: no-store`, and return no body for HEAD.
-Return 200 when every dataset is usable (`ok` or `degraded`), or 503 when any
-dataset is unavailable. Valid empty snapshots count as usable.
+Return 200 when every required (`PREFETCH_ENDPOINTS`) dataset is usable (`ok`
+when every reported dataset is usable, `current`, and not due for a check;
+otherwise `degraded`), or 503 when any required dataset is unavailable. On-demand
+datasets remain reported in `datasets` and degrade `status` without flipping
+readiness to 503. Valid empty snapshots count as usable.
 
 Keep `freshness` (last recorded refresh result) distinct from `check_due`
 (TTL expired or never checked). Include all configured and additionally
