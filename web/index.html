@@ -13,6 +13,8 @@
       <div class="wrap header-row">
         <a class="brand" href="#about">
           <picture>
+            <source media="(max-width: 768px) and (prefers-color-scheme: dark)" srcset="/white.png" />
+            <source media="(max-width: 768px)" srcset="/purple.png" />
             <source media="(prefers-color-scheme: dark)" srcset="/white-h.png" />
             <img src="/purple-h.png" alt="國立清華大學學生會" />
           </picture>
@@ -55,6 +57,7 @@
           <a class="link" href="https://api.nthusa.tw/docs" target="_blank" rel="noopener">完整 API 文件<i data-lucide="arrow-up-right"></i></a>
         </div>
         <div id="examples" class="tabs" role="group" aria-label="選擇 API 範例"></div>
+        <label class="mobile-choice">API 範例<select id="examples-select"></select></label>
         <div class="panel">
           <div class="request">
             <span class="method">GET</span>
@@ -79,6 +82,7 @@
         <h2>安裝 MCP</h2>
         <p>MCP（Model Context Protocol）讓 AI 助理能使用清大的校園資料工具。選擇你使用的應用程式，連上學生會提供的 MCP 伺服器。</p>
         <div id="clients" class="tabs" role="group" aria-label="選擇 MCP 用戶端"></div>
+        <label class="mobile-choice">MCP 用戶端<select id="clients-select"></select></label>
         <div class="setup">
           <p id="instructions"></p>
           <div class="snippet">

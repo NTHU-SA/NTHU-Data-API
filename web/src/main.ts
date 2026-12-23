@@ -23,19 +23,23 @@ function choices<T extends { label: string, icon?: IconNode }>(
   selector: string, items: T[], select: (item: T) => void,
 ) {
   const container = document.querySelector(selector)!
+  const dropdown = document.querySelector<HTMLSelectElement>(selector + '-select')!
+  function choose(index: number) {
+    dropdown.selectedIndex = index
+    buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)))
+    select(items[index])
+  }
   const buttons = items.map((item, index) => {
+    dropdown.add(new Option(item.label))
     const button = document.createElement('button')
     if (item.icon) button.append(createElement(item.icon, { 'aria-hidden': 'true' }))
     button.append(item.label)
-    button.setAttribute('aria-pressed', String(index === 0))
-    button.addEventListener('click', () => {
-      for (const other of buttons) other.setAttribute('aria-pressed', String(other === button))
-      select(item)
-    })
+    button.addEventListener('click', () => choose(index))
     container.append(button)
     return button
   })
-  select(items[0])
+  dropdown.addEventListener('change', () => choose(dropdown.selectedIndex))
+  choose(0)
 }
 choices('#examples', examples, selectExample)
 choices('#clients', clients, selectClient)

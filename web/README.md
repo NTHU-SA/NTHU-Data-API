@@ -27,4 +27,4 @@ npm run preview
 
 - `src/demo.ts` 定義六組查詢。初始畫面顯示 `src/samples.json` 的公開回應節錄，點選「執行請求」才會從瀏覽器向正式站送出 GET 請求。更換查詢時一併更新範例，並檢查手機版網址換行。
 - `src/mcp.ts` 提供遠端 MCP 的用戶端設定。更新時請對照 [API guide](../docs/api-guide.md#discovery-and-mcp)，並檢查各頁籤的複製結果。
-- 學生會橫式標誌來自 [NTHUSA Static](https://static.nthusa.tw/brand/banners/purple-h.png)，依系統明暗模式切換。字型與圖示由 npm 套件隨網站建置。
+- 寬度 768px 以下採單欄布局，使用學生會[小標誌](https://github.com/NTHU-SA/static/tree/main/public/brand/logos)與全寬下拉選單。較寬的畫面使用[橫式標誌](https://github.com/NTHU-SA/static/tree/main/public/brand/banners)和頁籤。兩種標誌皆依系統明暗模式切換。
