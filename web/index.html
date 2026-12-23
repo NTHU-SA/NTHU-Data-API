@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="清大學生會維護的開源校園資料服務。試用 REST API 查詢課程、校車、餐飲與圖書館資訊，或安裝 MCP 讓 AI 助理直接查詢。" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>NTHU Data API ｜ 清大校園資料 API</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap header-row">
+        <a class="brand" href="#about">
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="/white-h.png" />
+            <img src="/purple-h.png" alt="國立清華大學學生會" />
+          </picture>
+          <span>NTHU Data API</span>
+        </a>
+        <nav id="navigation" aria-label="主要導覽">
+          <a href="#about" aria-current="location">專案介紹</a>
+          <a href="#demo">API 展示</a>
+          <a href="#mcp">安裝 MCP</a>
+          <a href="https://api.nthusa.tw/docs" target="_blank" rel="noopener">
+            API 文件<i data-lucide="arrow-up-right"></i>
+          </a>
+        </nav>
+        <div class="tools">
+          <a href="https://github.com/NTHU-SA/NTHU-Data-API" target="_blank" rel="noopener" aria-label="GitHub 儲存庫">
+            <i data-brand="github"></i>
+          </a>
+          <button id="toggle" aria-label="導覽選單" aria-expanded="false" aria-controls="navigation">
+            <i data-lucide="menu"></i><i data-lucide="x"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="wrap hero" id="about">
+        <div>
+          <h1>清大校園資料 <span>API</span></h1>
+          <p>NTHU Data API 是清大學生會維護的開源專案，整合課程、校車、餐飲與圖書館等校園資訊。你可以透過 REST API 開發應用程式，或用 MCP 讓 AI 助理直接查詢。</p>
+          <div class="actions">
+            <a href="#demo" class="button primary"><i data-lucide="square-terminal"></i>試用 API</a>
+            <a href="#mcp" class="button"><i data-brand="mcp"></i>安裝 MCP</a>
+          </div>
+        </div>
+        <img class="illustration" width="600" height="360" src="/src/campus.svg" alt="" />
+      </section>
+
+      <section id="demo" class="wrap section">
+        <div class="heading">
+          <h2>API 展示</h2>
+          <a class="link" href="https://api.nthusa.tw/docs" target="_blank" rel="noopener">完整 API 文件<i data-lucide="arrow-up-right"></i></a>
+        </div>
+        <div id="examples" class="tabs" role="group" aria-label="選擇 API 範例"></div>
+        <div class="panel">
+          <div class="request">
+            <span class="method">GET</span>
+            <code id="url"></code>
+            <button class="copy icon" aria-label="複製請求網址" title="複製請求網址" data-copy="url"><i data-lucide="copy"></i></button>
+            <button class="button primary" id="run">
+              <i data-lucide="play"></i><i data-lucide="loader-circle"></i>執行請求
+            </button>
+          </div>
+          <div class="output">
+            <div class="response">
+              <span id="status" role="status"></span>
+              <button class="copy icon" aria-label="複製 JSON" title="複製 JSON" data-copy="json"><i data-lucide="copy"></i></button>
+            </div>
+            <pre id="json" tabindex="0" aria-label="JSON 回應"></pre>
+          </div>
+        </div>
+        <p class="hint" id="description"></p>
+      </section>
+
+      <section id="mcp" class="wrap section">
+        <h2>安裝 MCP</h2>
+        <p>MCP（Model Context Protocol）讓 AI 助理能使用清大的校園資料工具。選擇你使用的應用程式，連上學生會提供的 MCP 伺服器。</p>
+        <div id="clients" class="tabs" role="group" aria-label="選擇 MCP 用戶端"></div>
+        <div class="setup">
+          <p id="instructions"></p>
+          <div class="snippet">
+            <pre id="config"></pre>
+            <button class="copy icon" aria-label="複製 MCP 設定" title="複製 MCP 設定" data-copy="config"><i data-lucide="copy"></i></button>
+          </div>
+          <p class="hint" id="verify"></p>
+        </div>
+        <h3>連線後，試著問 AI 助理</h3>
+        <div class="prompts">
+          <button class="copy" data-copy="bus"><span id="bus">下一班經過台積館的校車幾點到？</span><i data-lucide="copy"></i></button>
+          <button class="copy" data-copy="course"><span id="course">這學期有哪些資料結構的課？</span><i data-lucide="copy"></i></button>
+          <button class="copy" data-copy="library"><span id="library">總圖現在還有空的討論室嗎？</span><i data-lucide="copy"></i></button>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <div class="columns">
+          <div>
+            <h3>NTHU Data API</h3>
+            <p>由國立清華大學學生會與開源社群共同維護，透過 REST API 和 MCP 提供清大公開校園資料。</p>
+          </div>
+          <div>
+            <h3>快速連結</h3>
+            <a href="https://api.nthusa.tw/docs">API 文件</a>
+            <a href="https://api.nthusa.tw/openapi.json">OpenAPI 規格</a>
+            <a href="https://github.com/NTHU-SA/NTHU-Data-API">GitHub 儲存庫</a>
+          </div>
+          <div>
+            <h3>追蹤我們</h3>
+            <a href="https://www.facebook.com/nthusa/"><i data-brand="facebook"></i>Facebook</a>
+            <a href="https://www.instagram.com/nthu_sa/"><i data-brand="instagram"></i>Instagram</a>
+            <a href="https://github.com/NTHU-SA"><i data-brand="github"></i>GitHub</a>
+          </div>
+        </div>
+        <div class="copyright">
+          <span>© 2026 國立清華大學學生會</span>
+          <span>National Tsinghua University Student Association</span>
+        </div>
+      </div>
+    </footer>
+    <div role="status" id="toast"></div>
+  </body>
+</html>

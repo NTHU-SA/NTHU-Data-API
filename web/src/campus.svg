@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1.15" fill="#aca6c2" opacity=".55"/>
+    </pattern>
+    <path id="cross" d="M-4 0h8M0-4v8" stroke="#aca6c2" stroke-width="1.6"/>
+    <circle id="node" r="4" fill="#fff" stroke="#6e619c" stroke-width="2"/>
+    <g id="tile" stroke="#6e619c" stroke-width="1.6">
+      <path fill="#dcdbe6" d="M-69 0v9q0 4 6 7l53 30q10 6 20 0l53-30q6-3 6-7V0"/>
+      <path fill="#f3f3f7" stroke="none" d="m-68 0 .3 10q0 2 5 5l53 30q4 2.5 10 3V30Z"/>
+      <path fill="#fff" d="m-10-37-53 30q-12 7 0 14l53 30q10 6 20 0L63 7q12-7 0-14L10-37q-10-6-20 0Z"/>
+    </g>
+    <g id="server" stroke="#4d4076" stroke-width="1.8">
+      <path fill="#6e619c" d="M-96 0v20q0 6 8 10l75 42q13 7 26 0l75-42q8-4 8-10V0"/>
+      <path fill="#5d4f8b" stroke="none" d="M0 74q6 0 13-3l75-42q7-4 7-9V0L0 48Z"/>
+      <path fill="#aca6c2" d="m-13-51-75 41q-16 10 0 20l75 41q13 7 26 0l75-41q16-10 0-20L13-51q-13-7-26 0Z"/>
+      <g fill="white" stroke="none" transform="translate(-80 25) skewY(29)">
+        <circle r="2.6"/><circle cx="10" r="2.6"/><circle cx="20" r="2.6"/>
+      </g>
+      <path stroke="#dcdbe6" stroke-width="3" d="m60 36 20-11"/>
+    </g>
+    <g id="column" fill="#fff">
+      <path d="M-3-25h6V0h-6zM-4-27h8v4h-8zM-4-4h8v4h-8z"/>
+    </g>
+    <g id="wheel">
+      <ellipse rx="7.2" ry="8.8" fill="#4d4076"/>
+      <ellipse rx="3.5" ry="4.7" fill="#fff"/>
+    </g>
+    <g id="book">
+      <path d="m-40 0 44-22 36 18v9L-4 27l-36-18Q-44 5-40 0Z" fill="#6e619c"/>
+      <path d="m-38 1 34 17L38-3v7L-4 25-38 8q-3-3 0-7Z" fill="#fff"/>
+      <path d="m-40 0 43-22 37 18-44 22Z" fill="#dcdbe6"/>
+    </g>
+  </defs>
+  <rect x="5" y="8" width="590" height="344" fill="url(#grid)"/>
+  <use href="#cross" x="50" y="90"/><use href="#cross" x="210" y="30"/>
+  <use href="#cross" x="390" y="50"/><use href="#cross" x="550" y="150"/>
+  <use href="#cross" x="30" y="230"/><use href="#cross" x="210" y="310"/>
+  <use href="#cross" x="570" y="270"/><use href="#cross" x="390" y="330"/>
+  <!-- Paths between campus resources and the API -->
+  <g stroke="#aca6c2" stroke-width="1.6">
+    <path d="m128 102-77 44q-8 5 0 10l61 35q8 5 0 10l-38 22 0 12 42 24M468 95l82 46q8 5 0 10l-64 36q-8 5 0 10l40 23 0 12-42 24"/>
+    <path stroke-dasharray="4 5" d="m176 83 44-25q8-5 16 0l64 36 62-35q8-5 16 0l54 31M151 278l84 48q8 5 16 0l49-28 49 28q8 5 16 0l82-47"/>
+    <path d="m203 246 64 36q8 5 16 0l46-26m68-10-64 36q-8 5-16 0l-46-26"/>
+    <path stroke="#6e619c" stroke-width="2.4" d="m132 105 336 164m0-164L132 269"/>
+    <path stroke="#6e619c" d="m172 127-26 15q-8 5 0 10l75 42m207-67 26 15q8 5 0 10l-75 42"/>
+  </g>
+  <use href="#node" x="81" y="173"/><use href="#node" x="515" y="170"/>
+  <use href="#node" x="195" y="136"/><use href="#node" x="405" y="136"/>
+  <use href="#node" x="203" y="246"/><use href="#node" x="397" y="246"/>
+  <circle fill="#6e619c" cx="339" cy="279" r="4"/><circle fill="#6e619c" cx="185" cy="174" r="4"/>
+  <!-- Three server layers -->
+  <use href="#server" x="300" y="186"/>
+  <use href="#server" x="300" y="158"/>
+  <use href="#server" x="300" y="130"/>
+  <path fill="#6e619c" stroke="#4d4076" stroke-width="1.8" d="m287 79-75 41q-16 10 0 20l75 41q13 7 26 0l75-41q16-10 0-20l-75-41q-13-7-26 0Z"/>
+  <path stroke="white" stroke-width="7" d="m279 117-23 13 23 13m42-26 23 13-23 13m-13-32-16 38"/>
+  <!-- Campus building -->
+  <g transform="translate(132 99)">
+    <use href="#tile"/>
+    <g stroke="#4d4076" stroke-width="1.7">
+      <path fill="#aca6c2" d="m-44-4 38-20 50 25v6L7 28-44 2Z"/>
+      <path fill="#fff" d="m-44-4 38-20L44 1 7 22Z"/>
+      <path fill="#dcdbe6" d="m-39-7 35-18L39-2v4L7 20-39-3Z"/>
+      <path fill="#fff" d="m-39-7 35-18L39-2 7 16Z"/>
+      <path fill="#aca6c2" d="M-33-39 9-18v31L-33-9Z"/>
+      <path fill="#dcdbe6" d="m9-18 25-14V-2L9 13Z"/>
+      <path fill="#6e619c" d="M-17-2v-12q0-8 5-5t5 9V3Zm33-3 4-2v-11l-4 2zm10-6 4-2v-11l-4 2z"/>
+      <g transform="translate(-31 -8) skewY(27)">
+        <use href="#column"/><use href="#column" x="13"/><use href="#column" x="26"/><use href="#column" x="39"/>
+      </g>
+      <path fill="#6e619c" d="m-39-43 29-16 50 24v5L11-13l-50-25Z"/>
+      <path fill="#aca6c2" d="m-39-43 25-7 29-16 25 31-29 16Z"/>
+      <path fill="#fff" d="m-39-43 25-7 25 31Z"/>
+      <path fill="#fff" d="m-39-43 50 24v6l-50-25Z"/>
+      <ellipse cx="-14" cy="-39" rx="3" ry="3.5" fill="#6e619c"/>
+      <path d="M1-58v-23"/><path fill="#6e619c" d="M1-81q6-6 16-3v11q-10-3-16 3Z"/>
+    </g>
+  </g>
+  <!-- Books and graduation cap -->
+  <g transform="translate(468 99)">
+    <use href="#tile"/>
+    <g stroke="#4d4076" stroke-width="1.7">
+      <use href="#book" y="-2"/><use href="#book" y="-13"/>
+      <path fill="#6e619c" d="M-24-42v20q24 20 48 0v-20z"/>
+      <path fill="#6e619c" d="m-44-44 44-20 44 20L0-23Z"/>
+      <path stroke="#fff" d="m0-45 32 8"/>
+      <ellipse cy="-45" rx="4" ry="2" fill="#fff"/>
+      <path d="M32-37v22"/><path fill="#aca6c2" d="M29-10q0-16 6-6l1 6Z"/>
+      <circle cx="32" cy="-19" r="2.5" fill="#fff"/>
+    </g>
+  </g>
+  <!-- Shuttle bus -->
+  <g transform="translate(118 265)">
+    <use href="#tile"/>
+    <g stroke="#4d4076" stroke-width="1.8">
+      <path fill="#6e619c" d="m-44-7 33-18L45-1 11 18Z"/>
+
+      <g transform="translate(33 3) skewY(-26)"><use href="#wheel"/></g>
+      <path fill="#fff" d="M-46-12v-33q0-5 5-8l24-12q6-3 12 0l45 23q6 3 6 10V-3q0 4-4 6L17 16q-5 3-10 0L-41-6q-5-2-5-6Z"/>
+      <path fill="#dcdbe6" d="M11 17v-40q0-4 5-6l26-13q4 3 4 10V-3q0 4-4 6L17 16Z"/>
+      <path fill="#6e619c" d="m-46-23 57 27v9l-57-27Z"/>
+      <path fill="#4d4076" d="M16-20q0-4 3-6l20-10q3-2 3 2v19L16-2ZM-41-43l10 5v16l-10-5zm14 7 9 5v16l-9-5zm13 7 9 5v16l-9-5zM-1-22l8 4V8l-8-4Z"/>
+      <path stroke="#fff" d="m22-12 12-17m-6 14 7-10"/>
+      <path d="m17 8 4-2m16-8 4-2m-82-48 50 25m-27-28 19 10"/>
+      <g transform="translate(-33 -2) skewY(26)"><use href="#wheel"/><use href="#wheel" x="28"/></g>
+    </g>
+  </g>
+  <!-- Campus map -->
+  <g transform="translate(482 265)">
+    <use href="#tile"/>
+    <g stroke="#4d4076" stroke-width="1.7">
+      <path fill="#dcdbe6" d="m-47-2 16-5 12-10 12-4L45 4l-15 5-13 11-16 5Z"/>
+      <path fill="#fff" d="m-31-7 12-10L30 9 17 20Z"/>
+      <path stroke="#aca6c2" d="m-29 1 14 7L11-5l17 8M-6 16l13-6"/>
+      <ellipse cy="1" rx="11" ry="5" fill="#aca6c2"/>
+      <path fill="#4d4076" d="M-2 1s-21-26-21-42a25 25 0 0 1 50 0Q27-22 3 1Z"/>
+      <path fill="#6e619c" d="M-2 1s-25-26-25-42a25 25 0 0 1 50 0Q23-22-2 1Z"/>
+      <circle cx="-2" cy="-42" r="10" fill="#fff"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,117 @@
+{
+  "schedule": [
+    {
+      "time": "7:20",
+      "description": "",
+      "dep_stop": "校門",
+      "line": "main_red",
+      "bus_type": "middle-sized_bus",
+      "arrive_time": "07:26"
+    },
+    {
+      "time": "7:20",
+      "description": "",
+      "dep_stop": "南大",
+      "line": "nanda_route_1",
+      "bus_type": "large-sized_bus",
+      "arrive_time": "07:35"
+    },
+    {
+      "time": "7:27",
+      "description": "",
+      "dep_stop": "台積館",
+      "line": "main_red",
+      "bus_type": "middle-sized_bus",
+      "arrive_time": "07:27"
+    }
+  ],
+  "courses": [
+    {
+      "id": "11520EE  241000",
+      "chinese_title": "資料結構",
+      "english_title": "Data Structures",
+      "semester_code": "11520",
+      "department_code": "EE",
+      "credits": 3.0,
+      "capacity": 100
+    }
+  ],
+  "locations": [
+    {
+      "name": "台積館",
+      "latitude": "24.78699",
+      "longitude": "120.98795"
+    },
+    {
+      "name": "台達館",
+      "latitude": "24.79591",
+      "longitude": "120.99211"
+    }
+  ],
+  "dining": [
+    {
+      "building": "小吃部",
+      "restaurants": [
+        {
+          "name": "7-ELEVEN",
+          "schedule": {
+            "saturday": "24小時",
+            "sunday": "24小時",
+            "weekday": "24小時"
+          }
+        },
+        {
+          "name": "麥當勞",
+          "schedule": {
+            "saturday": "7:00-24:00",
+            "sunday": "7:00-24:00",
+            "weekday": "7:00-24:00"
+          }
+        }
+      ]
+    }
+  ],
+  "spaces": [
+    {
+      "spacetype": 1,
+      "spacetypename": "研究小間",
+      "zoneid": "1_5A",
+      "zonename": "5F-研究小間A",
+      "count": 0
+    },
+    {
+      "spacetype": 1,
+      "spacetypename": "研究小間",
+      "zoneid": "1_5B",
+      "zonename": "5F-研究小間B",
+      "count": 0
+    },
+    {
+      "spacetype": 2,
+      "spacetypename": "討論室",
+      "zoneid": "2_2A",
+      "zonename": "2F-討論室",
+      "count": 2
+    }
+  ],
+  "announcements": [
+    {
+      "title": "系所公告",
+      "link": "https://as.site.nthu.edu.tw/p/403-1116-152-1.php?Lang=zh-tw",
+      "language": "zh-tw",
+      "department": "合校停招系所聯合辦事處（教務處支援）應用科學系",
+      "articles": [
+        {
+          "title": "114-1學期(南大校區105學年度(含)前入學學生適用)-學生選課服務專區",
+          "link": "https://as.site.nthu.edu.tw/p/450-1116-293482,c0.php?Lang=zh-tw",
+          "date": ""
+        },
+        {
+          "title": "學生選課專區--112-2學期(南大校區105學年度(含)前入學學生適用)",
+          "link": "https://as.site.nthu.edu.tw/p/450-1116-265112,c0.php?Lang=zh-tw",
+          "date": ""
+        }
+      ]
+    }
+  ]
+}
