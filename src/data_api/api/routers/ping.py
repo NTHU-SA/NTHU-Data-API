@@ -46,15 +46,16 @@ def _readiness_status(ready: bool, healthy: bool) -> Literal["ok", "degraded", "
 async def ping(response: Response) -> PingResponse:
     nthudata = get_runtime().datasets
     now = nthudata.clock()
-    endpoints = {f"/{endpoint}" for endpoint in PREFETCH_ENDPOINTS} | nthudata.states.keys()
+    required_endpoints = {f"/{endpoint}" for endpoint in PREFETCH_ENDPOINTS}
+    endpoints = required_endpoints | nthudata.states.keys()
     datasets = {
         endpoint: _build_dataset_health(nthudata.states.get(endpoint), now)
         for endpoint in sorted(endpoints)
     }
 
-    ready = all(dataset.usable for dataset in datasets.values())
+    ready = all(datasets[endpoint].usable for endpoint in required_endpoints)
     healthy = all(
-        dataset.freshness == Freshness.CURRENT and not dataset.check_due
+        dataset.usable and dataset.freshness == Freshness.CURRENT and not dataset.check_due
         for dataset in datasets.values()
     )
     response.status_code = 200 if ready else 503
