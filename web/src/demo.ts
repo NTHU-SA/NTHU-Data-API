@@ -71,7 +71,7 @@ export function selectExample(example: typeof examples[number]) {
   pending?.abort()
   pending = undefined
   run.disabled = false
-  url.textContent = 'https://api.nthusa.tw' + example.path
+  url.replaceChildren('https://api.nthusa.tw', document.createElement('wbr'), example.path)
   document.querySelector('#description')!.textContent = example.description
   status.className = ''
   status.textContent = '範例回應（節錄）'

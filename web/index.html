@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="清大學生會維護的開源校園資料服務。試用 REST API 查詢課程、校車、餐飲與圖書館資訊，或安裝 MCP 讓 AI 助理直接查詢。" />
-    <link rel="icon" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>NTHU Data API ｜ 清大校園資料 API</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
@@ -91,11 +91,41 @@
           </div>
           <p class="hint" id="verify"></p>
         </div>
-        <h3>連線後，試著問 AI 助理</h3>
-        <div class="prompts">
-          <button class="copy" data-copy="bus"><span id="bus">下一班經過台積館的校車幾點到？</span><i data-lucide="copy"></i></button>
-          <button class="copy" data-copy="course"><span id="course">這學期有哪些資料結構的課？</span><i data-lucide="copy"></i></button>
-          <button class="copy" data-copy="library"><span id="library">總圖現在還有空的討論室嗎？</span><i data-lucide="copy"></i></button>
+        <div id="trial">
+          <h3>問問校園助理</h3>
+          <p class="hint" id="trial-info">免安裝，選一個問題就能試用。每次都會透過 MCP 查詢校園資料，再用固定模板模擬 AI 回覆。</p>
+          <div class="prompts" role="radiogroup" aria-label="選擇試用問題">
+            <label>
+              <input type="radio" name="question" value="library" checked />
+              <span id="library">總圖現在還有空的討論室嗎？</span>
+            </label>
+            <label>
+              <input type="radio" name="question" value="bus" />
+              <span id="bus">下一班主校區校車幾點到台積館？</span>
+            </label>
+            <label>
+              <input type="radio" name="question" value="course" />
+              <span id="course">最新課表有哪些資料結構的課？</span>
+            </label>
+          </div>
+          <div class="actions">
+            <button id="try-mcp" class="button primary" aria-describedby="trial-info" aria-controls="reply">
+              <i data-brand="mcp"></i><i data-lucide="loader-circle"></i>試用 MCP
+            </button>
+            <button id="copy-question" class="button copy" data-copy="library">
+              <i data-lucide="copy"></i>複製提問
+            </button>
+          </div>
+          <div id="reply" hidden>
+            <div class="reply-heading">
+              <h4><i data-lucide="sparkles"></i>模擬回覆</h4>
+              <button class="copy icon" aria-label="複製回覆" title="複製回覆" data-copy="answer" hidden>
+                <i data-lucide="copy"></i>
+              </button>
+            </div>
+            <p id="answer" aria-live="polite" aria-atomic="true"></p>
+            <p class="hint" id="source"></p>
+          </div>
         </div>
       </section>
     </main>

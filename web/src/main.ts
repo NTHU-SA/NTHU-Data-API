@@ -1,8 +1,9 @@
 import '@fontsource-variable/inter'
 import '@fontsource-variable/noto-sans-tc'
 import './style.css'
+import './trial'
 import {
-  ArrowUpRight, Copy, LoaderCircle, Menu, Play, SquareTerminal, X,
+  ArrowUpRight, Copy, LoaderCircle, Menu, Play, Sparkles, SquareTerminal, X,
   createElement, createIcons, type IconNode,
 } from 'lucide'
 import { siFacebook, siGithub, siInstagram, siModelcontextprotocol } from 'simple-icons'
@@ -10,7 +11,7 @@ import { examples, selectExample } from './demo'
 import { clients, selectClient } from './mcp'
 
 createIcons({
-  icons: { ArrowUpRight, Copy, LoaderCircle, Menu, Play, SquareTerminal, X },
+  icons: { ArrowUpRight, Copy, LoaderCircle, Menu, Play, Sparkles, SquareTerminal, X },
   attrs: { 'aria-hidden': 'true' },
 })
 const brands = { facebook: siFacebook, github: siGithub, instagram: siInstagram, mcp: siModelcontextprotocol }

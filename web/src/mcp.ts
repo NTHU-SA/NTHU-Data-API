@@ -1,4 +1,4 @@
-const url = 'https://api.nthusa.tw/mcp'
+export const url = 'https://api.nthusa.tw/mcp'
 
 export const clients = [
   {

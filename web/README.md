@@ -23,6 +23,12 @@ npm run preview
 
 建置會先用 TypeScript 檢查型別，再將靜態檔案輸出至 `dist/`。資源採用相對路徑，可部署於網站根目錄或子目錄。若主機有 Content Security Policy，請在 `connect-src` 允許 `https://api.nthusa.tw`。
 
+## 試用 MCP
+
+選擇總圖討論室、主校區校車或課程問題，按「試用 MCP」。瀏覽器會在首次試用時載入官方 MCP SDK，透過 Streamable HTTP 連線至 `https://api.nthusa.tw/mcp`。每次點擊都會重新呼叫對應的唯讀工具。顯示時間是瀏覽器收到結果的台灣時間，資料更新頻率由各來源決定。
+
+`src/replies.ts` 驗證工具回傳的結構化資料，再以固定模板組成回覆。網站不呼叫語言模型，不需要 API 金鑰。切換問題會中止上次的回覆，查詢失敗時可重試。執行 `npm test` 可離線測試回覆邏輯。
+
 ## 更新內容
 
 - `src/demo.ts` 定義六組查詢。初始畫面顯示 `src/samples.json` 的公開回應節錄，點選「執行請求」才會從瀏覽器向正式站送出 GET 請求。更換查詢時一併更新範例，並檢查手機版網址換行。
