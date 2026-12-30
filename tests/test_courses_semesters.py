@@ -14,6 +14,7 @@ from fastmcp import Client
 from test_data_manager import Clock
 
 from data_api.api.api import create_app
+from data_api.core.config import PREFETCH_ENDPOINTS
 from data_api.data.nthudata import Freshness, NTHUDataManager
 from data_api.runtime import Runtime
 
@@ -297,3 +298,42 @@ async def test_lazy_unavailable_semester_is_reported_by_readiness_without_refres
         assert response.status_code == 503
         assert response.json()["datasets"]["/courses/semesters/11420.json"]["usable"] is False
         assert publisher.calls == calls
+
+
+async def test_lazy_unavailable_semester_degrades_readiness_without_503():
+    publisher = SemesterPublisher()
+    for path in PREFETCH_ENDPOINTS:
+        endpoint = f"/{path}"
+        if endpoint not in publisher.documents and endpoint != "/courses/sources.json":
+            publisher.documents[endpoint] = (
+                {} if endpoint in {"/buses.json", "/maps.json", "/libraries/rss.json"} else []
+            )
+    async with publisher.clients() as (runtime, rest, _):
+        prefetched = await runtime.datasets.prefetch(PREFETCH_ENDPOINTS)
+        assert all(prefetched.values())
+        publisher.errors["/courses/semesters/11420.json"] = httpx.ReadTimeout("timeout")
+        assert (await rest.get("/courses/11420")).status_code == 503
+
+        calls = publisher.calls.copy()
+        response = await rest.get("/ping")
+        head_response = await rest.head("/ping")
+
+        assert response.status_code == 200
+        report = response.json()
+        assert report["ready"] is True
+        assert report["status"] == "degraded"
+        health = report["datasets"]["/courses/semesters/11420.json"]
+        assert health["usable"] is False
+        assert health["freshness"] == "unavailable"
+        assert health["last_error"]["category"] == "timeout"
+        assert head_response.status_code == 200
+        assert head_response.content == b""
+        assert head_response.headers["Cache-Control"] == "no-store"
+        assert publisher.calls == calls
+
+        del publisher.errors["/courses/semesters/11420.json"]
+        publisher.clock.advance()
+        assert (await rest.get("/courses/11420")).status_code == 200
+        recovered = (await rest.get("/ping")).json()
+        assert recovered["datasets"]["/courses/semesters/11420.json"]["usable"] is True
+        assert recovered["datasets"]["/courses/semesters/11420.json"]["freshness"] == "current"

@@ -385,9 +385,10 @@ Startup loads latest and the semester catalog. Historical semesters load on
 demand, using independent snapshots and refresh locks. REST and MCP in the same
 app share these snapshots; switching semesters does not change other requests'
 data. A failed refresh may serve only that dataset's last-known-good snapshot.
-`/ping` includes lazily registered semester datasets, so a requested semester
-without a usable snapshot also affects readiness. Polling readiness alone does
-not trigger recovery.
+`/ping` includes lazily registered semester datasets for diagnostics. A requested
+semester without a usable snapshot degrades `/ping` (`status: "degraded"`, HTTP
+200) without making readiness `unavailable` (HTTP 503) while required startup
+datasets remain usable. Polling readiness alone does not trigger recovery.
 
 ## Newsletter queries
 
@@ -752,9 +753,9 @@ fetches upstream data.
 
 | HTTP | `ready` | `status` | Meaning |
 | --- | --- | --- | --- |
-| 200 | `true` | `ok` | Every dataset is usable, recorded freshness is `current`, and no check is due |
-| 200 | `true` | `degraded` | Every dataset is usable, but some data is stale, unverified or due for a check |
-| 503 | `false` | `unavailable` | At least one dataset has no usable snapshot, including datasets not loaded yet |
+| 200 | `true` | `ok` | Every reported dataset is usable, recorded freshness is `current`, and no check is due |
+| 200 | `true` | `degraded` | Every required dataset (`PREFETCH_ENDPOINTS`) is usable, but some reported dataset is unavailable (on-demand only), stale, unverified or due for a check |
+| 503 | `false` | `unavailable` | At least one required dataset (`PREFETCH_ENDPOINTS`) has no usable snapshot, including datasets not loaded yet |
 
 Valid empty snapshots count as usable.
 

@@ -357,6 +357,18 @@ async def test_smoke_rejects_false_readiness(missing, unusable):
     assert failures[0].stage == "readiness"
 
 
+async def test_smoke_allows_degraded_on_demand_dataset():
+    payload = healthy_readiness()
+    payload["status"] = "degraded"
+    payload["datasets"]["/courses/semesters/11310.json"] = DatasetHealth(
+        usable=False, freshness=Freshness.UNAVAILABLE
+    ).model_dump(mode="json")
+    async with smoke_client(
+        {"/ping": httpx.Response(200, json=payload, headers={"Cache-Control": "no-store"})}
+    ) as client:
+        assert await check_smoke(client, "https://api.test") == []
+
+
 def test_external_report_exit_status_and_safe_diagnostic(capsys):
     assert report([], "published-data") == 0
     assert report([CheckFailure("/rss.json", "candidate", "validation")], "published-data") == 1

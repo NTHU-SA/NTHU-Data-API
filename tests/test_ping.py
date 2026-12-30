@@ -292,14 +292,28 @@ async def test_ping_missing_dataset_is_unavailable(ping_runtime, monkeypatch, ne
 
 
 async def test_ping_reports_additional_registered_datasets(ping_runtime, monkeypatch):
-    client, _, _ = ping_runtime
+    client, _, calls = ping_runtime
     monkeypatch.setattr(nthudata, "states", dict(nthudata.states))
-    nthudata.state_for("extra.json")
+    extra = nthudata.state_for("extra.json")
+    extra.last_error = RefreshError("timeout", datetime.now(timezone.utc))
+    calls_before = list(calls)
 
     response = await client.get("/ping")
+    head_response = await client.head("/ping")
 
-    assert response.status_code == 503
-    assert response.json()["datasets"]["/extra.json"]["usable"] is False
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    report = response.json()
+    assert report["ready"] is True
+    assert report["status"] == "degraded"
+    health = report["datasets"]["/extra.json"]
+    assert health["usable"] is False
+    assert health["freshness"] == "unavailable"
+    assert health["last_error"]["category"] == "timeout"
+    assert head_response.status_code == 200
+    assert head_response.content == b""
+    assert head_response.headers["Cache-Control"] == "no-store"
+    assert calls == calls_before
 
 
 async def test_ping_cold_registry_is_not_ready(monkeypatch):
